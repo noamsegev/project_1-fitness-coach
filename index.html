@@ -818,7 +818,13 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.sent&&!
 </script>
 <script>
 // Service worker: lets the app open instantly and work offline once installed.
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+// When a new version is published: check for it each time the app comes to the front, and reload once it's ready.
+if('serviceWorker' in navigator){
+ const had=!!navigator.serviceWorker.controller;let reloaded=false;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
+ window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})})}).catch(()=>{}));
+}
 </script>
 </body>
 </html>
