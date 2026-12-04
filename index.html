@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Coach</title>
+<meta name="description" content="Noam's personal fitness coach">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Coach">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="icon" href="assets/icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1012);--ink:light-dark(#111214,#f1f2f4);--mute:light-dark(#5f636b,#a0a5ad);--line:light-dark(#e3e5e8,#2c2f34);--card:light-dark(#f4f5f7,#1b1d21);--scr:light-dark(#ffffff,#000000);--sheet:light-dark(#ffffff,#1c1c1e);--setbg:light-dark(#f2f2f7,#000000);--grp:light-dark(#ffffff,#1c1c1e);--acc:#ff5a1f;--accsoft:light-dark(#fff0ea,#3a1d12);--go:#1fa463;--gosoft:light-dark(#e6f6ee,#0f2a1d);--amb:#e59a0b;--ambsoft:light-dark(#fdf3df,#33260b);--red:#e5484d;--redsoft:light-dark(#fdeceb,#3a1416);--busy:light-dark(#dfe2e6,#33363c);--skin:#f6dcc8;--skin2:#dcb294}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+:root{--top:max(env(safe-area-inset-top,0px),12px);--bot:max(env(safe-area-inset-bottom,0px),10px)}
+html,body{margin:0;height:100%;background:var(--scr);overflow:hidden;-webkit-text-size-adjust:100%}
+body{color:var(--ink);-webkit-tap-highlight-color:transparent}
+.phone button:focus-visible,.phone a:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.sample{display:inline-block;margin:0 0 12px;font-size:12px;font-weight:600;color:var(--amb);background:var(--ambsoft);padding:4px 10px;border-radius:999px}
+/* phone */
+.scr{position:fixed;inset:0;overflow:hidden;background:var(--scr);font:15px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;color:var(--ink)}
+.sb{height:var(--top);background:var(--scr);position:relative;z-index:9}
+.view{position:absolute;top:var(--top);left:0;right:0;bottom:calc(58px + var(--bot));overflow-y:auto;padding:4px 18px 24px;scrollbar-width:none}
+.view::-webkit-scrollbar,.set::-webkit-scrollbar{display:none}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:calc(58px + var(--bot));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:8px 6px var(--bot);border-top:1px solid var(--line);background:color-mix(in srgb,var(--scr) 92%,transparent);backdrop-filter:blur(12px);z-index:4}
+.tabs button{border:0;background:none;color:var(--mute);font:600 10.5px/1 -apple-system,system-ui,sans-serif;display:grid;justify-items:center;gap:4px;cursor:pointer;padding:0}
+.tabs button svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs button[aria-current=page]{color:var(--acc)}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.gear{border:0;background:var(--card);color:var(--ink);width:38px;height:38px;border-radius:50%;display:grid;place-items:center;cursor:pointer;flex:none}
+.gear svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
+.dt{color:var(--mute);font-size:13px;font-weight:600}
+.lt{font-size:32px;font-weight:700;letter-spacing:-.02em;margin:0 0 14px;line-height:1.1}
+.st{font-size:20px;font-weight:700;margin:22px 0 10px;letter-spacing:-.01em}
+.c{background:var(--card);border-radius:18px;padding:14px 16px;margin-bottom:10px}
+.tap{cursor:pointer;border:0;width:100%;text-align:left;color:inherit;font:inherit;display:block}
+.row{display:flex;align-items:center;gap:12px}
+.grow{flex:1}
+.m{color:var(--mute);font-size:13px}
+.b{font-weight:600}
+.chev{color:var(--mute);font-size:20px}
+.rd{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}
+.light{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px}
+.ready{background:var(--gosoft)}
+.ready .light{background:var(--go);box-shadow:0 0 0 6px color-mix(in srgb,var(--go) 22%,transparent)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.stat{background:var(--scr);border-radius:12px;padding:8px 10px}
+.stat b{display:block;font-size:17px}
+.sess{border-left:4px solid var(--acc)}
+.time{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px;background:var(--accsoft);color:var(--acc)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--scr);color:var(--ink);border-radius:999px;padding:9px 14px;font:600 14px/1 inherit;font-family:inherit;cursor:pointer;min-height:38px}
+.chip.sm{padding:7px 10px;min-height:32px;font-size:13px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--scr);border-color:var(--ink)}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:12px;color:var(--mute)}
+.dot{width:26px;height:26px;border-radius:50%;margin:4px auto 0;display:grid;place-items:center;font-size:12px;font-weight:700}
+.d-done{background:var(--go);color:#fff}.d-plan{border:2px solid var(--acc)}.d-rest{background:var(--busy)}.d-today{background:var(--acc);color:#fff}
+.face{display:inline-block;border-radius:50%;overflow:hidden;flex:none;line-height:0}
+.phases{display:grid;grid-template-columns:4fr 4fr 3fr 1fr;gap:3px;margin:8px 0 6px}
+.phases i{height:10px;border-radius:5px;background:var(--busy)}
+.phases i.on{background:var(--acc)}
+.meter{height:10px;border-radius:5px;background:var(--busy);position:relative;margin:10px 0 6px}
+.meter i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--go)}
+.meter u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:10px}
+.days button{border:0;border-radius:12px;padding:8px 0;background:var(--card);color:var(--ink);font:600 13px/1.2 inherit;font-family:inherit;cursor:pointer}
+.days button[aria-pressed=true]{background:var(--ink);color:var(--scr)}
+.gc{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);margin:2px 0 10px}
+.gc i{width:10px;height:10px;border-radius:3px;background:var(--busy);display:inline-block}
+.gc i.w{background:var(--acc)}
+.tl{position:relative;height:320px;margin-left:42px;border-left:1px solid var(--line)}
+.tl .h{position:absolute;left:-42px;font-size:11px;color:var(--mute);transform:translateY(-50%);font-variant-numeric:tabular-nums}
+.tl .blk{position:absolute;left:6px;right:0;border-radius:8px;padding:3px 8px;font-size:12px;overflow:hidden;line-height:1.25;display:flex;gap:6px;justify-content:space-between}
+.blk span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.blk.busy{background:var(--busy);color:var(--ink)}
+.blk.wo{background:var(--acc);color:#fff;font-weight:600}
+.blk.wo.done{background:var(--go)}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--card);border-radius:10px;padding:3px;gap:3px}
+.seg.s3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.seg.s2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.seg button{border:0;background:none;border-radius:8px;padding:8px 2px;font:600 13px/1.1 inherit;font-family:inherit;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--scr);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.q{margin:16px 0 6px;font-weight:600}
+.bodywrap{display:grid;grid-template-columns:142px minmax(0,1fr);gap:10px;align-items:start}
+.bodybox{position:relative;background:#fff;border:1px solid var(--line);border-radius:16px;padding:8px 4px 4px}
+.bm{width:100%;height:auto;display:block;cursor:crosshair;touch-action:manipulation}
+.bm .sil{fill:var(--skin);stroke:var(--skin2);stroke-width:1.2}
+.bm .det{fill:none;stroke:var(--skin2);stroke-width:1.2;stroke-linecap:round}
+.bm .lr{font:700 22px -apple-system,system-ui,sans-serif;fill:var(--mute)}
+.bm .pd{fill:var(--acc);stroke:#fff;stroke-width:2}
+.bm .pring{fill:none;stroke:var(--acc);stroke-width:2;opacity:.45}
+.flip{position:absolute;top:6px;right:6px;border:0;border-radius:999px;background:var(--scr);color:var(--ink);font:600 12px/1 inherit;font-family:inherit;padding:7px 9px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.side{position:absolute;top:10px;left:10px;font-size:12px;font-weight:700;color:#5f636b}
+.anim{animation:flip .35s ease}
+@keyframes flip{from{transform:scaleX(.1)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){.anim{animation:none}}
+input[type=range]{width:100%;accent-color:var(--acc);height:30px}
+.flag{border-radius:14px;padding:10px 12px;margin-top:10px;font-size:13.5px;line-height:1.35}
+.flag.amb{background:var(--ambsoft)}.flag.red{background:var(--redsoft)}.flag.gn{background:var(--gosoft)}
+.flag b{display:block;margin-bottom:2px}
+.lnk{border:0;background:none;color:var(--acc);font:600 13px/1 inherit;font-family:inherit;padding:8px 0;cursor:pointer}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:15px;font:600 16px/1 inherit;font-family:inherit;background:var(--acc);color:#fff;cursor:pointer;margin-top:16px;text-align:center;text-decoration:none}
+.btn.sec{background:var(--card);color:var(--ink)}
+.btn.del{background:none;color:var(--red)}
+.goal .bar{height:8px;border-radius:4px;background:var(--busy);margin:8px 0 4px;overflow:hidden}
+.goal .bar i{display:block;height:100%;background:var(--acc);border-radius:4px}
+.ok{color:var(--go);font-weight:600}
+.load{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;align-items:end;height:120px;margin-top:8px}
+.load div{display:grid;align-items:end;height:100%}
+.load i{display:block;background:var(--busy);border-radius:5px 5px 2px 2px}
+.load .now i{background:var(--acc)}
+.load span{font-size:11px;color:var(--mute);text-align:center;display:block;margin-top:4px}
+.sheetbg{position:absolute;inset:0;background:rgba(0,0,0,.35);z-index:6}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:88%;overflow-y:auto;background:var(--sheet);border-radius:22px 22px 0 0;padding:8px 18px 30px;z-index:7}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--busy);margin:0 auto 12px}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.radio{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:start;padding:11px 14px;border:0;background:none;width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer;border-bottom:1px solid var(--line)}
+.radio:last-child{border-bottom:0}
+.radio i{width:20px;height:20px;border-radius:50%;border:2px solid var(--busy);margin-top:1px}
+.radio[aria-checked=true] i{border:6px solid var(--acc)}
+/* settings */
+.set{position:absolute;top:var(--top);left:0;right:0;bottom:0;background:var(--setbg);overflow-y:auto;z-index:8;padding:0 16px 34px;scrollbar-width:none}
+.back{border:0;background:none;color:var(--acc);font:400 17px/1 inherit;font-family:inherit;padding:10px 0;cursor:pointer}
+.gh{font-size:13px;color:var(--mute);margin:20px 12px 6px}
+.gf{font-size:12.5px;color:var(--mute);margin:6px 12px 0;line-height:1.35}
+.grp{background:var(--grp);border-radius:12px;overflow:hidden}
+.sr{display:flex;align-items:center;gap:10px;padding:11px 14px;min-height:46px;border:0;border-bottom:1px solid var(--line);background:none;width:100%;text-align:left;color:inherit;font:inherit}
+.grp>.sr:last-child,.grp>label:last-child{border-bottom:0}
+button.sr{cursor:pointer}
+.sr .v{color:var(--mute);text-align:right}
+.sr.add{color:var(--acc);font-weight:600}
+.sw{width:50px;height:30px;border-radius:15px;border:0;background:var(--busy);position:relative;cursor:pointer;flex:none}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .2s}
+.sw[aria-checked=true]{background:var(--go)}
+.sw[aria-checked=true]::after{left:22px}
+.fld{display:grid;gap:4px;padding:10px 14px;border-bottom:1px solid var(--line);font-size:13px;color:var(--mute)}
+.fld input{font:16px/1.3 inherit;font-family:inherit;border:0;background:none;color:var(--ink);padding:2px 0;width:100%}
+.fld input:focus{outline:none}
+.fld:focus-within{box-shadow:inset 3px 0 0 var(--acc)}
+.notice{background:var(--gosoft);border-radius:12px;padding:10px 14px;font-size:14px;margin-top:12px}
+.bm .shirt{fill:#9cc3f0}.bm .shorts,.bm .shoe{fill:#56688c}.bm .hair{fill:#6b4a35}.bm .fc{fill:#3a2a20}.bm .cheek{fill:#f29b8a;opacity:.5}
+.chat{position:absolute;top:var(--top);left:0;right:0;bottom:0;background:var(--scr);z-index:8;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto}
+.chd{display:flex;align-items:center;gap:10px;padding:2px 14px 10px;border-bottom:1px solid var(--line)}
+.chd .back{padding:10px 4px 10px 0}
+.cms{overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px;scrollbar-width:none}
+.bub{max-width:84%;padding:9px 13px;border-radius:18px;font-size:14.5px;line-height:1.35}
+.bub.them{background:var(--card);align-self:flex-start;border-bottom-left-radius:6px}
+.bub.me{background:var(--acc);color:#fff;align-self:flex-end;border-bottom-right-radius:6px}
+.typing span{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mute);margin:0 2px;animation:bl 1s infinite}
+.typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+@keyframes bl{50%{opacity:.25}}
+.sugg{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;scrollbar-width:none}
+.sugg .chip{white-space:nowrap}
+.cin{display:flex;gap:8px;padding:6px 12px calc(10px + var(--bot));background:var(--scr)}
+.cin input{flex:1;font:16px/1.2 inherit;font-family:inherit;border:1px solid var(--line);border-radius:20px;padding:9px 14px;background:var(--card);color:var(--ink)}
+.cin button{border:0;border-radius:50%;width:40px;height:40px;background:var(--acc);color:#fff;font-size:18px;cursor:pointer;flex:none}
+.strip{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;margin-bottom:6px}
+.strip button{border:0;background:none;color:var(--ink);display:grid;justify-items:center;gap:3px;font:600 12px/1.1 inherit;font-family:inherit;cursor:pointer;padding:0;min-width:58px}
+.toast{position:absolute;left:12px;right:12px;bottom:calc(68px + var(--bot));background:var(--ink);color:var(--scr);border-radius:14px;padding:10px 14px;font-size:13.5px;line-height:1.35;z-index:10;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.toast b{display:block;font-size:12px;opacity:.75}
+.sws{display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px}
+.swc{width:34px;height:34px;border-radius:50%;border:0;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.swc[aria-pressed=true]{box-shadow:0 0 0 2px var(--grp),0 0 0 4px var(--acc)}
+.opt{display:flex;align-items:center;gap:10px;padding:12px 14px;border:0;border-bottom:1px solid var(--line);background:none;width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer;min-height:46px}
+.grp>.opt:last-child{border-bottom:0}
+.opt .ck{color:var(--acc);font-weight:700;margin-left:auto}
+.sr input[type=time]{font:16px/1.2 inherit;font-family:inherit;border:0;background:none;color:var(--mute);text-align:right}
+.grp textarea{font:16px/1.4 inherit;font-family:inherit;width:100%;border:0;background:none;color:var(--ink);resize:vertical;min-height:80px;padding:12px 14px;display:block}
+.addrow{display:flex;gap:8px;padding:8px 14px}
+.addrow input{flex:1;font:16px/1.2 inherit;font-family:inherit;border:0;background:none;color:var(--ink)}
+.mini{border:0;border-radius:999px;background:var(--card);color:var(--ink);font:600 13px/1 inherit;font-family:inherit;padding:8px 12px;cursor:pointer}
+.conf{background:var(--redsoft);border-radius:12px;padding:12px 14px;margin-top:10px;font-size:14px}
+.filelbl{display:block;text-align:center;cursor:pointer}
+.filelbl input{position:absolute;width:1px;height:1px;opacity:0}
+</style>
+</head>
+<body>
+<div class="scr" id="scr">
+  <div class="sb"></div>
+  <main class="view" id="view"></main>
+  <nav class="tabs" id="tabs" aria-label="App tabs"></nav>
+  <div id="over"></div>
+  <div id="tst"></div>
+</div>
+<script>
+{
+const S={view:'today',sheet:false,feel:'',rdOpen:false,day:5,energy:2,sore:1,sleep:1,sent:false,mode:0,until:'2026-12-12',
+ side:'front',flipped:false,dots:[{side:'back',x:415,y:495,pain:3,sharp:false,worse:false}],sel:0,miss:false,
+ set:null,gi:-1,gd:null,notice:'',tone:0,units:0,tdays:[1,1,1,1,1,1,1],
+ tg:{apple:true,remind:true,debrief:true,sessrem:true,redflag:true,weather:true},
+ cfg:{start:'06:00',end:'21:30',maxs:'60 min',gap:'30 min',gconn:true,cals:{Personal:1,Work:1,Family:1,'Holidays in Israel':0},write:'Training',garmin:'6:55',sc:'06:50',inj:['Left calf strain, 2025'],hnotes:'',ramp:'+10% a week',remT:'07:30',sesT:'30 min before',debT:'Saturday 20:00',wk:'Sunday',lang:'English',ai:'Groq (free)',backup:'',restored:''},
+ chats:{},chat:null,typing:false,toast:'',mk:null,del:0,
+ log:['Today 06:58 · Morning check: no changes needed','Thu 3 Dec · Intervals moved from Wed to Thu 19:30','Sun 29 Nov · This week\'s 6 sessions added'],
+ goals:[{name:'Run 10K under 50:00',type:0,target:'49:59 on race day',date:'2027-03-05',main:1,sub:'Estimate now 52:40 · race Fri 5 Mar',pct:62,st:'On pace'},
+  {name:'Strength twice a week',type:1,target:'2 sessions every week',date:'',main:0,sub:'7 of the last 8 weeks',pct:88,st:'On pace'},
+  {name:'Sleep 7 h+ on 5 nights',type:3,target:'5 nights a week',date:'',main:0,sub:'4 of 7 nights this week',pct:57,st:'1 to go'}]};
+const gtypes=['Race or time','Habit','Strength','Health'];
+const ic={
+today:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+plan:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+checkin:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.6 2.5L16 9.5"/></svg>',
+progress:'<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+team:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.2 6-5.2s5.4 1.8 6 5.2"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.2c2.4.2 4 1.7 4.5 4.3"/></svg>'};
+const gearPts=[];for(let t=0;t<8;t++){const a=t*Math.PI/4;[[-.27,7.4],[-.15,10],[.15,10],[.27,7.4]].forEach(([o,r])=>gearPts.push([(12+r*Math.cos(a+o)).toFixed(2),(12+r*Math.sin(a+o)).toFixed(2)]))}
+const gear=`<svg viewBox="0 0 24 24"><path d="M${gearPts.join('L')}Z"/><circle cx="12" cy="12" r="3.2"/></svg>`;
+const tabs=[['today','Today'],['plan','Plan'],['checkin','Check-in'],['progress','Progress'],['team','Team']];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],dates=[29,30,1,2,3,4,5],TODAY=5;
+/* sample Google Calendar events, mixed Hebrew and English */
+const plan=[
+ {s:'Mobility 20 min',t:'18:00',e:'18:20',st:'done',busy:[['08:30','17:00','Work'],['19:00','20:00','שיעור גיטרה']]},
+ {s:'Strength A',t:'07:00',e:'07:35',st:'done',busy:[['09:00','17:00','Work'],['17:30','18:30','Dentist']]},
+ {s:'Easy run 35 min',t:'18:30',e:'19:10',st:'done',busy:[['09:00','18:00','Work']]},
+ {s:'Rest day',t:'',e:'',st:'rest',busy:[['09:00','17:00','Work'],['17:00','19:00','ישיבת צוות'],['20:00','21:30','Dinner with Yoni']]},
+ {s:'Intervals 6×400 m',t:'19:30',e:'20:20',st:'done',note:'Moved from Wednesday: your calendar was full until 21:30.',busy:[['09:00','17:30','Work'],['18:00','19:00','ארוחת ערב']]},
+ {s:'Easy run 40 min',t:'15:00',e:'15:45',st:'today',busy:[['10:00','11:30','קפה עם רון'],['19:30','22:00','ארוחת שישי אצל ההורים']]},
+ {s:'Long run 70 min',t:'07:30',e:'08:45',st:'plan',busy:[['12:00','15:00','ארוחת צהריים משפחתית']]}];
+const toH=t=>{const[a,b]=t.split(':').map(Number);return a+b/60};
+
+/* team faces */
+const T={coach:{n:'Maya',r:'Head coach',f:{bg:'#ffe1d3',skin:'#e0ac8a',hair:'#3b2417',st:'long',shirt:'#22252b'}},
+ physio:{n:'Eitan',r:'Physio',f:{bg:'#fde0e0',skin:'#c98e6a',hair:'#1d1d1d',st:'short',beard:'#1d1d1d',shirt:'#e5484d'}},
+ rec:{n:'Lia',r:'Recovery',f:{bg:'#dff3e8',skin:'#f1c7a5',hair:'#a4521a',st:'curly',shirt:'#1fa463'}},
+ plan:{n:'Yoav',r:'Planner',f:{bg:'#ffe7dc',skin:'#8d5a3b',hair:'#111',st:'short',glasses:1,shirt:'#ff5a1f'}},
+ str:{n:'Shira',r:'Strength',f:{bg:'#e1e9fb',skin:'#d9a07a',hair:'#2a1a10',st:'bun',shirt:'#3b6fd8'}},
+ nut:{n:'Amir',r:'Nutrition',f:{bg:'#f6ecd6',skin:'#b67a55',hair:'#3a2a20',st:'bald',beard:'#4a3a2e',glasses:1,shirt:'#b07c1e'}}};
+function face(k,sz=36){const p=T[k].f;const h=p.hair;let back='',top='';
+ if(T[k].photo)return `<span class="face" style="width:${sz}px;height:${sz}px"><img src="${esc(T[k].photo)}" alt="" style="width:${sz}px;height:${sz}px;object-fit:cover"></span>`;
+ if(p.st==='long')back=`<path d="M17 32c0-13 7-20 15-20s15 7 15 20v20H17z" fill="${h}"/>`;
+ if(p.st==='short'||p.st==='bun'||p.st==='long')top=`<path d="M18.5 30c0-11 6-16.5 13.5-16.5S45.5 19 45.5 30c-3-5.5-8-7.5-13.5-7.5S21.5 24.5 18.5 30z" fill="${h}"/>`;
+ if(p.st==='bun')top+=`<circle cx="32" cy="11.5" r="5.5" fill="${h}"/>`;
+ if(p.st==='curly')top=[[20,24],[24,18],[30,15],[36,15],[42,18],[45,24],[19,31],[46,31]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5.2" fill="${h}"/>`).join('');
+ if(p.st==='bald')top=`<path d="M19 30c0-3 1-5 2-6v6zM45 30c0-3-1-5-2-6v6z" fill="${h}"/>`;
+ const beard=p.beard?`<path d="M19 31c0 10 6 15.5 13 15.5S45 41 45 31c-2 6-7 8.5-13 8.5S21 37 19 31z" fill="${p.beard}"/>`:'';
+ const gl=p.glasses?`<g fill="none" stroke="#1a1a1a" stroke-width="1.4"><circle cx="26.8" cy="31" r="4"/><circle cx="37.2" cy="31" r="4"/><path d="M30.8 31h2.4"/></g>`:'';
+ return `<span class="face" style="width:${sz}px;height:${sz}px"><svg width="${sz}" height="${sz}" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="${p.bg}"/>${back}<path d="M8 66c2-11 12-16 24-16s22 5 24 16z" fill="${p.shirt}"/><rect x="27.5" y="40" width="9" height="11" fill="${p.skin}"/><ellipse cx="32" cy="30" rx="13" ry="15" fill="${p.skin}"/>${top}${beard}<circle cx="26.8" cy="31" r="1.7" fill="#1a1a1a"/><circle cx="37.2" cy="31" r="1.7" fill="#1a1a1a"/><path d="M28 37.5q4 3 8 0" stroke="${p.beard?'#f3e3d3':'#1a1a1a'}" stroke-width="1.6" fill="none" stroke-linecap="round"/>${gl}</svg></span>`}
+
+/* body diagram (Noam's image): front figure centred at x=176, back at x=437, 612x612 */
+const BODYIMG='assets/body.jpg';
+const CX={front:176,back:437},VB={front:'36 18 280 576',back:'297 18 280 576'};
+let bodyPix=null;{const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=612;c.height=612;const x=c.getContext('2d');x.drawImage(im,0,0);bodyPix=x.getImageData(0,0,612,612).data}catch(_){}};im.src=BODYIMG}
+function inBody(x,y){if(x<0||y<0||x>=612||y>=612)return false;if(!bodyPix)return true;let n=0;for(const[dx,dy]of[[0,0],[3,0],[-3,0],[0,3],[0,-3]]){const i=((Math.round(y)+dy)*612+Math.round(x)+dx)*4;if(bodyPix[i]<250)n++}return n>=3}
+function region(x,y,side){const fr=side==='front',u=x-CX[side],du=Math.abs(u);
+ const lr=fr?(u<0?'Right':'Left'):(u<0?'Left':'Right');let k;
+ if(y<110)k='head';else if(y<132)k='neck';
+ else if(y<175&&du>45)k='shoulder';
+ else if(du>56&&y<372){k=y<222?'upperarm':y<252?'elbow':y<322?'forearm':'hand'}
+ else if(y<215)k=fr?'chest':'upperback';
+ else if(y<285)k=fr?'abdomen':'lowerback';
+ else if(y<332)k=fr?(du>20?'hip':'abdomen'):'glute';
+ else if(y<422)k=fr?'quad':'ham';
+ else if(y<458)k=fr?'knee':'bknee';
+ else if(y<540)k=fr?'shin':'calf';
+ else if(y<562)k=fr?'ankle':'achilles';
+ else k=fr?'foot':'heel';
+ const mid=['head','neck','chest','abdomen','upperback','lowerback'].includes(k);
+ return{k,name:(mid?'':lr+' ')+R[k][0]}}
+const R={
+head:['Head','Skip hard efforts today and drink water. A sudden, very bad headache, or one after a fall or a hit to the head, needs a doctor today.'],
+neck:['Neck','Gentle neck turns, and keep runs relaxed. Pain with numbness or tingling down an arm needs a doctor.'],
+shoulder:['shoulder','Upper-body strength is swapped for legs and core today. Running is fine if it doesn\'t hurt.'],
+upperarm:['upper arm','Upper-body strength is swapped for legs and core. Running is fine.'],
+elbow:['elbow','No push-ups or pulling today. Running is fine.'],
+forearm:['wrist or forearm','No push-ups or planks on the hands. Running is fine.'],
+hand:['hand','No gripping exercises today. Running is fine.'],
+chest:['Chest','Chest pain: stop training now. If it feels heavy or crushing, spreads to your arm or jaw, or comes with shortness of breath, call 101 (Magen David Adom) right away.'],
+upperback:['Upper back','Mobility instead of strength today. Easy running is fine.'],
+abdomen:['Stomach','A stitch while running is common: slow down and breathe out fully. Pain that stays when you are not running needs a doctor.'],
+lowerback:['Lower back','No lifting or core work today. An easy walk often helps. Numbness or tingling down a leg needs a doctor today.'],
+hip:['hip','Today\'s run is cut to 30 min on a flat route, plus a short glute routine.'],
+glute:['glute','Today\'s run is cut to 30 min on a flat route. Pain that runs down the back of the leg needs a physio.'],
+quad:['thigh (front)','Easy running only, no intervals or sprints for 3 days.'],
+ham:['hamstring','Easy running only, no sprints for 3 days. Pain that started suddenly mid-sprint may be a strain: rest and tell the physio.'],
+knee:['knee','Run cut to 30 min on a flat route, no downhills. Swelling, or the knee giving way, needs a physio.'],
+bknee:['back of knee','Easy session only. If the calf is also swollen, warm or red, see a doctor today.'],
+shin:['shin','Today\'s run is swapped for cycling or walking. Pain on one small spot that hurts to press, or hurts at rest, can be a stress fracture: see a physio or doctor.'],
+calf:['calf','No intervals or hills. Slow heel drops tonight. A sudden "kick" feeling in the calf needs a physio.'],
+ankle:['ankle','Run on flat, even ground only. If you can\'t walk 4 steps on it, see a doctor.'],
+achilles:['Achilles','No hills or speed work. Pain that is worst in the morning for 3 days or more needs a physio.'],
+foot:['foot','Shorter run on soft ground. Pain on top of the foot that hurts to press needs a physio.'],
+heel:['heel','Heel pain on your first steps in the morning is common (plantar fasciitis). Roll your foot on a ball, and tell the physio if it lasts a week.']};
+function advice(d){const r=region(d.x,d.y,d.side);
+ if(r.k==='chest')return{c:'red',h:'Urgent',t:R.chest[1]};
+ if(d.pain>=7||(d.sharp&&d.worse))return{c:'red',h:'Red flag: no running today',t:'Your session is swapped for gentle mobility. '+R[r.k][1]+' If it isn\'t better in 3 days, see a physio or doctor.'};
+ if(d.pain>=4||d.sharp||d.worse)return{c:'amb',h:'Plan eased',t:R[r.k][1]};
+ return{c:'gn',h:'Mild: train as planned',t:'Stop if it gets worse. '+R[r.k][1]}}
+
+function hdr(t,sub){return `${sub?`<div class="hd" style="margin-top:4px"><div class="dt">${sub}</div>${gb()}</div><h2 class="lt">${t}</h2>`:`<div class="hd" style="margin:8px 0 14px"><h2 class="lt" style="margin:0">${t}</h2>${gb()}</div>`}`}
+const gb=()=>`<button class="gear" data-act="settings" aria-label="Settings">${gear}</button>`;
+function msg(k,txt,when){return `<button class="c tap row" data-chat="${k}" style="display:flex;align-items:flex-start">${face(k)}<div class="grow"><div class="row"><span class="b grow">${esc(T[k].n)} · <span class="m" style="font-weight:500">${T[k].r}</span></span>${when?`<span class="m">${when}</span>`:''}</div><div style="font-size:14px">${txt}</div></div></button>`}
+const LAST={coach:'Week 3 of base. Keep today truly easy: you should be able to chat the whole way.',physio:'Calf: 2 sets of slow heel drops tonight. Tell me if it\'s sore tomorrow.',rec:'HRV back to normal after Thursday. Good sleep this week.',plan:'Moved intervals to Thursday 19:30. Your Wednesday was full.',str:'Added a 10 min hips and ankles routine on run days.',nut:'Long run Saturday: have a carb snack 1 hour before.'};
+const SUG={coach:['Am I on track for the 10K?','Can I add a second race?','I feel unmotivated'],physio:['My calf is tight, can I run?','Show me a warm-up','When should I see a real physio?'],rec:['Why is my readiness green?','How much sleep do I need?','Is a rest day wasted?'],plan:['Move Saturday\'s long run to Sunday','I have a trip next week','Why 15:00 today?'],str:['Give me a 15 min routine','Do I need a gym?','What helps my calves?'],nut:['What should I eat before the long run?','How much water on hot days?','Protein after strength?']};
+const ANS={coach:[[/track|10k|pace/i,'Yes. Your 10K estimate is 52:40 and improving about 40 seconds a week. If base and build go to plan, under 50:00 on 5 March is realistic. The Saturday long runs matter most.'],[/second|another|race/i,'Possible, but one main goal at a time keeps you safe. A short fun race 4 to 6 weeks before 5 March would work as a test. Add it in settings as a secondary goal and I\'ll fit it in.'],[/motivat|tired|bored|lazy/i,'Base weeks feel slow, that\'s normal. This week just do Saturday\'s long run and enjoy it. Missing one easy run is fine. Losing the habit isn\'t.']],
+physio:[[/calf|tight/i,'Tight but not painful is fine for easy running. Do 2 sets of 15 slow heel drops tonight. If it turns sharp, or gets worse while running, stop and log it on the body map. I\'ll change the plan.'],[/warm/i,'5 min brisk walk, then 10 leg swings each way, 10 walking lunges, 10 calf raises and 2 relaxed 15-second pickups. Done.'],[/see|doctor|real/i,'See a real physio or doctor if pain lasts more than 3 days, makes you limp, hurts at rest or at night, or there is swelling. I can help day to day, but I can\'t examine you.']],
+rec:[[/ready|green|readiness/i,'Your HRV is 64 ms, inside your normal range. You slept 7 h 32 and Body Battery is 81. Nothing is off, so the light is green.'],[/sleep/i,'Aim for 7 to 9 hours. You\'re averaging 7 h 05 this week. Going to bed 20 minutes earlier on run days would help most.'],[/rest|wasted/i,'Not at all. Fitness is built while you recover. Wednesday\'s rest is why Thursday\'s intervals went well.']],
+plan:[[/move|long run|sunday/i,'Done. Your long run is now Sunday 6 Dec at 07:30, your calendar is free then. I moved Monday\'s strength to Tuesday so you don\'t get two hard days in a row.','Long run moved to Sun 6 Dec 07:30, Monday strength moved to Tuesday'],[/trip|travel|away/i,'Switch Life mode to Travel on the Team tab and pick the dates. I\'ll swap your sessions for hotel-room ones and update Google Calendar.'],[/15:00|why|time/i,'Your Google Calendar is free from 11:30 until Friday dinner at 19:30. Sunset is 16:37, so 15:00 keeps you in daylight with time to shower.']],
+str:[[/routine|15|min/i,'3 rounds: 10 squats, 10 glute bridges, 10 calf raises each leg, 30 second side plank each side. No equipment, about 15 minutes.'],[/gym/i,'No. Body weight and a backpack with some books is enough for the next 8 weeks. We can add weights in the build phase if you want.'],[/calf|calves/i,'Slow heel drops off a step, 3 sets of 15, three times a week, plus bent-knee calf raises. They protect your Achilles too.']],
+nut:[[/eat|before|long run/i,'About an hour before: a banana, or toast with honey, and a glass of water. Nothing new on race day.'],[/water|hot|hydrat/i,'Drink 400 to 600 ml in the 2 hours before. On hot days take water on runs over 45 minutes, and add salt if you sweat a lot.'],[/protein/i,'About 20 to 30 g within 2 hours after strength: yogurt, eggs, cottage cheese or a tuna sandwich all work.']]};
+function answer(k,q){const e=ANS[k].find(([re])=>re.test(q));return e?{t:e[1],sync:e[2]}:{t:`I'm ${T[k].n}, your ${T[k].r.toLowerCase()} specialist. In the real app I'd answer this from your Garmin data, your plan and your check-ins. This mockup only has sample answers, so try a suggested question.`}}
+function chatView(){const k=S.chat;if(!S.chats[k])S.chats[k]=[['them',LAST[k]]];
+return `<div class="chat"><div class="chd"><button class="back" data-act="closechat" aria-label="Back">‹</button>${face(k,38)}<div class="grow"><div class="b">${esc(T[k].n)}</div><div class="m">${T[k].r} · AI specialist</div></div></div>
+<div class="cms" id="cms">${S.chats[k].map(([w,t])=>`<div class="bub ${w}">${esc(t)}</div>`).join('')}${S.typing?'<div class="bub them typing"><span></span><span></span><span></span></div>':''}
+${k==='physio'?'<div class="m" style="text-align:center;margin-top:4px">AI advice, not a diagnosis. Red-flag rules always apply.</div>':''}</div>
+<div class="sugg">${SUG[k].map(s=>`<button class="chip sm" data-ask="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+<div class="cin"><input id="chatin" placeholder="Ask ${esc(T[k].n)} anything" autocomplete="off" aria-label="Message"><button data-act="csend" aria-label="Send">↑</button></div></div>`}
+function ask(q){q=q.trim();const k=S.chat;if(!q||S.typing||!k)return;S.chats[k].push(['me',q]);S.typing=true;render();setTimeout(()=>{const a=answer(k,q);S.chats[k].push(['them',a.t]);S.typing=false;if(a.sync)sync(a.sync,false);render()},1000)}
+function sync(what,draw=true){S.toast=what;S.log.unshift('Just now · '+what);if(draw)drawToast();clearTimeout(sync.t);sync.t=setTimeout(()=>{S.toast='';drawToast()},3200)}
+function drawToast(){$('tst').innerHTML=S.toast&&S.cfg.gconn?`<div class="toast" role="status"><b>Updated in Google Calendar</b>${esc(S.toast)}</div>`:''}
+
+const V={
+today:()=>`${hdr('Good morning, Noam','FRIDAY 4 DECEMBER')}<span class="sample">Sample data for now</span>
+<button class="c tap ready" data-act="rd"><div class="rd"><div class="light">GO</div><div><div class="b" style="font-size:18px">Ready to train</div><div class="m">Sleep and HRV are normal. Train as planned.</div></div></div>
+${S.rdOpen?`<div class="stats"><div class="stat"><span class="m">HRV</span><b>64 ms</b><span class="m">normal</span></div><div class="stat"><span class="m">Sleep</span><b>7 h 32</b><span class="m">+20 min</span></div><div class="stat"><span class="m">Body Battery</span><b>81</b><span class="m">high</span></div></div><div class="m" style="margin-top:8px">Resting HR 52, same as your 7-day average. Synced from Garmin at 6:55.</div>`:`<div class="m" style="margin-top:8px">Tap for the numbers</div>`}</button>
+<div class="st">Today</div>
+<button class="c tap sess" data-act="sheet"><div class="row"><div class="grow"><div class="time">15:00 – 15:45</div><div class="b" style="font-size:18px;margin:2px 0">Easy run, 40 min</div><div class="m">Zone 2 · about 6.5 km · flat route</div><div style="margin-top:8px"><span class="pill">In daylight, before Friday dinner</span></div></div><span class="chev">›</span></div></button>
+<div class="c"><div class="row"><div class="grow"><div class="b">Hips and ankles prehab</div><div class="m">10 min · any time · from Shira, strength</div></div><span class="m">○</span></div></div>
+<div class="st">How do you feel?</div>
+<div class="chips">${['Fresh','OK','Tired','Something hurts'].map(f=>`<button class="chip" data-feel="${f}" aria-pressed="${S.feel===f}">${f}</button>`).join('')}</div>
+${S.feel?`<div class="m" style="margin-top:8px">${S.feel==='Something hurts'?'Opening the pain log…':'Logged. The team will use it for tomorrow.'}</div>`:''}
+<div class="st">This week</div>
+<div class="c"><div class="week">${days.map((d,i)=>{const p=plan[i];const cl=i===TODAY?'d-today':'d-'+p.st;return `<div>${d[0]}<div class="dot ${cl}">${p.st==='done'?'✓':''}</div></div>`}).join('')}</div><div class="m" style="margin-top:10px">Sunday to Saturday. 4 of 6 sessions done. Saturday's long run is the key one.</div></div>
+${msg('coach','Week 3 of base. Keep today truly easy: you should be able to chat the whole way.','')}`,
+
+plan:()=>{const p=plan[S.day];return `${hdr('Plan')}
+<div class="c"><div class="row"><div class="grow b">Base phase · week 3 of 4</div><span class="m">10K · 5 Mar</span></div>
+<div class="phases"><i class="on"></i><i></i><i></i><i></i></div><div class="row m"><span class="grow">Base</span><span class="grow">Build</span><span style="flex:.8">Peak</span><span>Race</span></div></div>
+<div class="c"><div class="row"><div class="grow b">Ramp guard</div><span class="ok">Safe</span></div>
+<div class="meter"><i style="width:70%"></i><u style="left:77%"></u></div>
+<div class="m">This week 3 h 20, up 7% on last week. Limit is +10% (black line).</div></div>
+<div class="st">Your week <span class="m" style="font-weight:500">29 Nov – 5 Dec</span></div>
+<div class="days">${days.map((d,i)=>`<button data-day="${i}" aria-pressed="${S.day===i}">${d[0]}<br><span style="font-size:11px;opacity:.7">${dates[i]}</span></button>`).join('')}</div>
+<div class="c"><div class="b">${days[S.day]} ${dates[S.day]} · ${esc(p.s)}</div><div class="m">${p.t?`${p.t} – ${p.e}`:'No session. Recovery is training too.'}</div>${p.note?`<div class="flag amb">${esc(p.note)}</div>`:''}</div>
+<div class="gc"><i></i>Google Calendar<i class="w" style="margin-left:8px"></i>Workout · synced 6:55</div>
+<div class="tl">${[7,9,11,13,15,17,19,21].map(h=>`<span class="h" style="top:${(h-6)/16*100}%">${String(h).padStart(2,'0')}:00</span>`).join('')}
+${p.busy.map(b=>blk(b[0],b[1],'busy',b[2])).join('')}${p.t?blk(p.t,p.e,'wo'+(p.st==='done'?' done':''),p.s):''}</div>`},
+
+checkin:()=>{
+if(S.sent){const ds=S.dots;return `${hdr('Check-in')}<div class="c ready"><div class="b" style="font-size:18px">Sent to the team</div><div class="m">${ds.length?`Eitan (physio) has ${ds.length} pain spot${ds.length>1?'s':''}: ${ds.map(d=>region(d.x,d.y,d.side).name.toLowerCase()).join(', ')}.`:'Lia (recovery) will use this for tomorrow\'s plan.'}</div></div><button class="btn sec" data-act="redo">Edit check-in</button>`}
+const d=S.dots[S.sel];
+return `${hdr('Check-in')}<div class="m" style="margin-top:-8px">Takes about 30 seconds.</div>
+<div class="q">Energy</div>${seg('energy',['Low','OK','Good','Great'])}
+<div class="q">Muscle soreness</div>${seg('sore',['None','Mild','Medium','High'])}
+<div class="q">How did you sleep?</div>${seg('sleep',['Badly','OK','Well'],'s3')}
+<div class="q">Anything hurt? Put your finger where it hurts.</div>
+<div class="bodywrap"><div class="bodybox"><span class="side">${S.side==='front'?'Front':'Back'}</span><button class="flip" data-act="flip" aria-label="Turn the body around">⇄ ${S.side==='front'?'Back':'Front'}</button>${body()}</div>
+<div id="pp">${painPanel()}</div></div>
+<div class="m" style="margin-top:6px">${S.max?'<b style="color:var(--red)">You can mark up to 5 spots.</b> Remove one to add another.':S.miss?'Tap on the body itself to place a dot.':`${S.dots.length} of 5 spots marked.`}</div>
+<button class="btn" data-act="send">Send to the team</button>`},
+
+progress:()=>`${hdr('Progress')}
+${S.goals.map(g=>`<div class="c goal"><div class="row"><span class="b grow">${esc(g.name)}</span><span class="${g.pct?'ok':'m'}">${esc(g.st)}</span></div><div class="bar"><i style="width:${g.pct}%"></i></div><div class="m">${esc(g.sub)}</div></div>`).join('')}
+<button class="lnk" data-act="goals">Edit or add goals in settings ›</button>
+<div class="st">Training load</div>
+<div class="c"><div class="m">Hours per week (Sunday to Saturday), last 8 weeks</div>
+<div class="load">${[2.2,2.5,2.4,2.0,2.7,2.9,3.1,3.3].map((h,i)=>`<div class="${i===7?'now':''}"><i style="height:${h/3.6*100}%"></i></div>`).join('')}</div>
+<div class="load" style="height:auto;margin-top:0">${['Oct 11','','','Nov 1','','','','Now'].map(l=>`<span>${l}</span>`).join('')}</div>
+<div class="m" style="margin-top:8px">Week 4 was a planned easier week. That dip is what lets the body adapt.</div></div>
+<div class="st">Body trends</div>
+<div class="c"><div class="stats" style="margin:0"><div class="stat"><span class="m">HRV avg</span><b>63 ms</b><span class="m">↑ 3</span></div><div class="stat"><span class="m">Resting HR</span><b>52</b><span class="m">↓ 2</span></div><div class="stat"><span class="m">VO2 max</span><b>47</b><span class="m">↑ 1</span></div></div></div>`,
+
+team:()=>{const modes=[['Normal','Plan runs as written.'],['Busy week','Sessions shrink to 20–30 min. The key run stays.'],['Travel: simple training','Short runs and hotel-room strength with no equipment.'],['Travel: no training','Training paused. You get an easy restart plan when you\'re back.'],['Sick','Training paused. Easy return over 3 to 5 days once you feel better.']];
+return `${hdr('Team')}
+<div class="q" style="margin-top:0">Your team · tap someone to chat</div>
+<div class="strip">${Object.keys(T).map(k=>`<button data-chat="${k}">${face(k,52)}<span>${esc(T[k].n)}</span><span class="m" style="font-size:11px">${T[k].r}</span></button>`).join('')}</div>
+<div class="q">Life mode</div>
+<div class="c" style="padding:0">${modes.map((m,i)=>`<button class="radio" role="radio" data-mode="${i}" aria-checked="${S.mode===i}"><i></i><span><span class="b">${m[0]}</span><br><span class="m">${m[1]}</span></span></button>`).join('')}</div>
+${S.mode?`<div class="c row"><span class="grow b">Until</span><input type="date" value="${S.until}" data-until style="font:16px inherit;font-family:inherit;border:0;background:none;color:var(--ink)"></div><div class="m">Yoav (planner) reshapes the plan until this date, then eases you back in.</div>`:''}
+<div class="st">Weekly debrief</div>
+<div class="c"><div class="row" style="margin-bottom:8px">${face('coach',30)}<div class="m">${esc(T.coach.n)}, head coach · Saturday 28 Nov, end of week</div></div>
+<div style="font-size:14px"><b>Went well:</b> all 5 sessions done, easy runs truly easy.<br><b>Watch:</b> left calf tight after intervals.<br><b>Next week:</b> volume +7%, intervals moved off a busy evening.</div></div>
+<div class="st">Messages</div>
+${[['rec','Today'],['physio','Yesterday'],['plan','Wed'],['str','Tue'],['nut','Sun']].map(([k,w])=>msg(k,esc((S.chats[k]||[[0,LAST[k]]]).slice(-1)[0][1]),w)).join('')}`}
+};
+
+function blk(a,b,cl,txt){const t=(toH(a)-6)/16*100,h=(toH(b)-toH(a))/16*100;return `<div class="blk ${cl}" style="top:${t}%;height:${h}%"><span dir="auto">${esc(txt)}</span><span>${a}</span></div>`}
+function seg(k,opts,cl=''){return `<div class="seg ${cl}">${opts.map((o,i)=>`<button data-seg="${k}" data-i="${i}" aria-pressed="${S[k]===i}">${o}</button>`).join('')}</div>`}
+function body(){const s=S.side,fr=s==='front',v=VB[s].split(' ').map(Number);
+ return `<svg class="bm${S.flipped?' anim':''}" viewBox="${VB[s]}" role="img" aria-label="Body map, ${s}. Tap to place a pain dot."><image href="${BODYIMG}" x="0" y="0" width="612" height="612"/>
+<text class="lr" x="${v[0]+8}" y="160">${fr?'R':'L'}</text><text class="lr" x="${v[0]+v[2]-24}" y="160">${fr?'L':'R'}</text>
+${S.dots.map((d,i)=>d.side!==s?'':`${i===S.sel?`<circle class="pring" cx="${d.x}" cy="${d.y}" r="22"/>`:''}<circle class="pd" cx="${d.x}" cy="${d.y}" r="12"/>`).join('')}</svg>`}
+function painPanel(){const d=S.dots[S.sel];
+ if(!d)return `<div class="m">No pain spots. Put your finger on the body where it hurts, and an orange dot marks it.</div><div class="m" style="margin-top:8px">Use ⇄ to turn to the back.</div>`;
+ const a=advice(d),r=region(d.x,d.y,d.side);const others=S.dots.length-1;
+ return `<div class="b">${r.name}</div><div class="m">Pain <b id="pv">${d.pain}</b> of 10${d.side!==S.side?` · on the ${d.side}`:''}</div>
+<input type="range" id="pain" min="0" max="10" value="${d.pain}" aria-label="Pain from 0 to 10">
+<div class="chips"><button class="chip sm" data-tog="sharp" aria-pressed="${d.sharp}">Sharp</button><button class="chip sm" data-tog="worse" aria-pressed="${d.worse}">Worse when running</button></div>
+<div class="flag ${a.c}" id="fb"><b>${a.h}</b>${a.t}</div>
+<div class="row" style="justify-content:space-between"><button class="lnk" data-act="rmdot">Remove dot</button>${others?`<span class="m">+${others} more</span>`:''}</div>`}
+
+function sheet(){return `<div class="sheetbg" data-act="close"></div><div class="sheet" role="dialog" aria-label="Session details"><div class="grab"></div>
+<div class="m">Today · 15:00 – 15:45</div><div class="lt" style="font-size:26px;margin:2px 0 6px">Easy run, 40 min</div>
+<div class="chips" style="margin-bottom:10px"><span class="pill">Zone 2 · HR 128–142</span><span class="pill">≈ 6.5 km</span></div>
+<ol class="steps"><li><b>10 min</b><span>Warm-up: brisk walk, then very easy jog. Leg swings.</span></li><li><b>25 min</b><span>Easy run. You should be able to talk in full sentences.</span></li><li><b>5 min</b><span>Cool-down walk, calf and hip stretches.</span></li></ol>
+<div class="c" style="margin-top:14px"><div class="b">Why this session</div><div class="m" style="color:var(--ink)">Builds your aerobic base for the 10K. Readiness is green, so it stays as planned.</div></div>
+<div class="c"><div class="b">Why 15:00</div><div class="m" style="color:var(--ink)">Google Calendar is free from 11:30 until Friday dinner at 19:30. Sunset is 16:37, so this keeps you in daylight.</div></div>
+<button class="btn" data-act="done">Mark as done</button>
+<a class="btn sec" style="margin-top:8px" href="https://calendar.google.com/calendar/r/day/2026/12/4" target="_blank" rel="noopener">Move it in Google Calendar</a>
+<div class="m" style="margin-top:8px;text-align:center">Opens Friday 4 Dec. Drag the workout to a new time. The app reads it on the next sync and checks it's still safe.</div></div>`}
+
+/* settings */
+const sw=(k,l,sub)=>`<div class="sr"><span class="grow">${l}${sub?`<br><span class="m">${sub}</span>`:''}</span><button class="sw" role="switch" data-sw="${k}" aria-checked="${S.tg[k]}" aria-label="${l}"></button></div>`;
+const rc=(k,l)=>`<button class="sr" data-set="ch:${k}"><span class="grow">${l}</span><span class="v">${esc(S.cfg[k])}</span><span class="chev">›</span></button>`;
+const rt=(k,l)=>`<label class="sr"><span class="grow">${l}</span><input type="time" data-cfg="${k}" value="${S.cfg[k]}"></label>`;
+const rp=(p,l,v)=>`<button class="sr" data-set="${p}"><span class="grow">${l}</span><span class="v">${v}</span><span class="chev">›</span></button>`;
+const back=`<button class="back" data-act="setmain">‹ Settings</button>`;
+const CH={maxs:['Longest weekday session',['30 min','45 min','60 min','75 min','90 min'],'Weekend long runs can go past this.'],
+gap:['Gap before and after events',['None','15 min','30 min','45 min','60 min'],'Time to get there, change and shower around your events.'],
+write:['Write workouts to',['Training','Personal','Work'],'A separate "Training" calendar is safest: the app only ever edits events it created.'],
+ramp:['Ramp limit',['+5% a week','+10% a week','+15% a week'],'+10% is the usual safe rule. A higher limit raises the risk of overuse injuries, and Eitan will warn you if you get close.'],
+sesT:['Reminder before each session',['15 min before','30 min before','60 min before']],
+debT:['Weekly debrief',['Friday 14:00','Saturday 20:00','Sunday 07:00']],
+wk:['Week starts on',['Sunday','Monday'],'All week views, totals and the ramp guard follow this.'],
+lang:['Language',['English','עברית (Hebrew)'],'Hebrew turns the whole app right to left. Planned for a later version.'],
+ai:['AI service',['Groq (free)','OpenRouter (free backup)'],'Both are free. The app falls back to the other one by itself if one is down.']};
+const SYNCK={maxs:1,gap:1,write:1,ramp:1,wk:1,start:1,end:1};
+const PAL={st:[['short','Short'],['long','Long'],['bun','Bun'],['curly','Curly'],['bald','Bald']],skin:['#f6d7c3','#e0ac8a','#c98e6a','#a86f4c','#7a4a2e'],hair:['#1d1d1d','#3b2417','#a4521a','#d8b26a','#9a9a9a'],bg:['#ffe1d3','#fde0e0','#dff3e8','#e1e9fb','#f6ecd6','#ece3fb'],shirt:['#22252b','#e5484d','#1fa463','#ff5a1f','#3b6fd8','#b07c1e']};
+function settings(){const C=S.cfg,P=S.set;
+if(P==='goal'){const g=S.gd;return `${back}<h2 class="lt">${S.gi<0?'New goal':'Edit goal'}</h2>
+<div class="grp"><label class="fld">Goal<input data-gf="name" value="${esc(g.name)}" placeholder="For example: run a half marathon"></label>
+<label class="fld">Target<input data-gf="target" value="${esc(g.target)}" placeholder="For example: under 1:55"></label>
+<label class="fld">By when (optional)<input type="date" data-gf="date" value="${esc(g.date)}"></label></div>
+<div class="gh">Type</div><div class="seg">${gtypes.map((t,i)=>`<button data-gtype="${i}" aria-pressed="${g.type===i}">${t}</button>`).join('')}</div>
+<div class="gh">Priority</div><div class="seg s2">${['Main goal','Secondary'].map((t,i)=>`<button data-gmain="${1-i}" aria-pressed="${g.main===1-i}">${t}</button>`).join('')}</div>
+<div class="gf">Only one main goal at a time. The plan is built around it, and secondary goals fit in where they're safe.</div>
+<button class="btn" data-act="gsave">Save goal</button>${S.gi>=0?'<button class="btn del" data-act="gdel">Delete goal</button>':''}
+<div class="gf" style="text-align:center">After a change, ${esc(T.coach.n)} (head coach) rebuilds the plan and updates every future session in Google Calendar.</div>`}
+if(P.startsWith('ch:')){const k=P.slice(3),[t,opts,f]=CH[k];return `${back}<h2 class="lt">${t}</h2><div class="grp">${opts.map(o=>`<button class="opt" data-pick="${k}|${esc(o)}">${esc(o)}${C[k]===o?'<span class="ck">✓</span>':''}</button>`).join('')}</div>${f?`<div class="gf">${f}</div>`:''}`}
+if(P==='gcal')return `${back}<h2 class="lt">Google Calendar</h2>
+<div class="grp"><div class="sr"><span class="grow">${C.gconn?'Connected':'Not connected'}<br><span class="m">${C.gconn?'Reads your events, writes your workouts':'The planner can\'t see your free time'}</span></span><button class="mini" data-act="gconn">${C.gconn?'Disconnect':'Connect'}</button></div></div>
+${C.gconn?`<div class="gh">Calendars to read</div><div class="grp">${Object.keys(C.cals).map(c=>`<button class="opt" data-cal="${esc(c)}"><span dir="auto">${esc(c)}</span>${C.cals[c]?'<span class="ck">✓</span>':''}</button>`).join('')}</div>
+<div class="gf">The planner treats events in these calendars as busy. Titles in any language are fine.</div>
+<div class="gh">Workouts</div><div class="grp">${rc('write','Write workouts to')}</div>
+<div class="gh">Two-way sync</div><div class="grp"><div class="sr" style="display:block;font-size:14px">When you change anything in the app, the session and every future session it affects are updated in Google Calendar straight away. When you move a workout in Google Calendar, the app picks it up and re-checks the plan.</div><button class="sr" data-act="syncnow" style="color:var(--acc);font-weight:600">Sync now</button></div>
+<div class="gh">Recent changes</div><div class="grp">${S.log.slice(0,6).map(l=>`<div class="sr" style="font-size:14px">${esc(l)}</div>`).join('')}</div>`:''}`;
+if(P==='garmin')return `${back}<h2 class="lt">Garmin and data</h2>
+<div class="grp"><div class="sr"><span class="grow">Garmin<br><span class="m">Last sync ${esc(C.garmin)}</span></span><button class="mini" data-act="gsync">Sync now</button></div>${rt('sc','Morning Shortcut runs at')}${sw('apple','Apple Health as backup','Used if Garmin is down')}</div>
+<div class="gf">The morning Shortcut fetches sleep, HRV, Body Battery and activities before you wake up.</div>`;
+if(P==='inj')return `${back}<h2 class="lt">Injuries and health</h2>
+<div class="gh">Past injuries</div><div class="grp">${C.inj.map((x,i)=>`<div class="sr"><span class="grow">${esc(x)}</span><button class="mini" data-rminj="${i}">Remove</button></div>`).join('')}
+<div class="addrow"><input id="newinj" placeholder="Add an injury, e.g. right knee, 2023" aria-label="New injury"><button class="mini" data-act="addinj">Add</button></div></div>
+<div class="gf">${esc(T.physio.n)} uses these to add extra care, like more warm-up for a knee that's been hurt before.</div>
+<div class="gh">Health notes</div><div class="grp"><textarea data-cfg="hnotes" placeholder="Anything the team should know: asthma, medicines, a doctor's advice…">${esc(C.hnotes)}</textarea></div>`;
+if(P.startsWith('member:')){const k=P.slice(7),f=T[k].f;
+return `${back}<div style="text-align:center;margin:6px 0 10px">${face(k,92)}<div class="b" style="margin-top:6px">${esc(T[k].n)}</div><div class="m">${T[k].r}</div></div>
+<div class="grp"><label class="fld">Name<input data-mname="${k}" value="${esc(T[k].n)}"></label></div>
+<div class="gh">Hair</div><div class="grp"><div class="sws">${PAL.st.map(([v,l])=>`<button class="chip sm" data-fp="st|${v}" aria-pressed="${f.st===v}">${l}</button>`).join('')}</div>
+<div class="sws" style="padding-top:0">${PAL.hair.map(c=>`<button class="swc" style="background:${c}" data-fp="hair|${c}" aria-pressed="${f.hair===c}" aria-label="Hair colour"></button>`).join('')}</div></div>
+<div class="gh">Skin</div><div class="grp"><div class="sws">${PAL.skin.map(c=>`<button class="swc" style="background:${c}" data-fp="skin|${c}" aria-pressed="${f.skin===c}" aria-label="Skin tone"></button>`).join('')}</div></div>
+<div class="gh">Background and shirt</div><div class="grp"><div class="sws">${PAL.bg.map(c=>`<button class="swc" style="background:${c}" data-fp="bg|${c}" aria-pressed="${f.bg===c}" aria-label="Background"></button>`).join('')}</div>
+<div class="sws" style="padding-top:0">${PAL.shirt.map(c=>`<button class="swc" style="background:${c}" data-fp="shirt|${c}" aria-pressed="${f.shirt===c}" aria-label="Shirt"></button>`).join('')}</div></div>
+<div class="gh">Extras</div><div class="grp"><div class="sws"><button class="chip sm" data-ft="glasses" aria-pressed="${!!f.glasses}">Glasses</button><button class="chip sm" data-ft="beard" aria-pressed="${!!f.beard}">Beard</button></div></div>
+<label class="btn sec filelbl">Use a photo instead<input type="file" accept="image/*" data-photo="${k}"></label>
+${T[k].photo?'<button class="btn del" data-act="rmphoto">Remove photo</button>':''}`}
+if(P==='backup')return `${back}<h2 class="lt">Your data</h2>
+<div class="grp"><button class="sr" data-act="export"><span class="grow">Export a backup</span><span class="chev">›</span></button>
+<label class="sr filelbl" style="text-align:left;display:flex"><span class="grow">Restore from a backup</span><span class="chev">›</span><input type="file" accept=".json,application/json" data-restore="1"></label></div>
+${C.backup?`<div class="notice">${esc(C.backup)}</div>`:''}${C.restored?`<div class="notice">${esc(C.restored)}</div>`:''}
+<div class="gf">Your data lives in the app on your phone. Export a backup now and then, for example before changing phones.</div>
+<div class="gh">Danger zone</div><div class="grp"><button class="sr" data-act="delask" style="color:var(--red)">Delete all my data</button></div>
+${S.del===1?`<div class="conf"><b>Delete everything?</b><br>Goals, check-ins, chats and settings are removed from this phone. Workouts the app added to Google Calendar are removed too. Your other events are never touched.<div class="row" style="margin-top:10px"><button class="mini" data-act="delno">Cancel</button><button class="mini" data-act="delyes" style="background:var(--red);color:#fff">Yes, delete</button></div></div>`:''}
+${S.del===2?'<div class="notice">Everything was deleted. (This is a mockup, so nothing was really removed.)</div>':''}`;
+const tdl=S.tdays.map((v,i)=>v?days[i]:'').filter(Boolean);
+return `<button class="back" data-act="closeset">‹ Back</button><h2 class="lt">Settings</h2>
+${S.notice?`<div class="notice">${S.notice}</div>`:''}
+<div class="gh">Goals</div><div class="grp">${S.goals.map((g,i)=>`<button class="sr" data-goal="${i}"><span class="grow">${esc(g.name)}<br><span class="m">${gtypes[g.type]}${g.main?' · main goal':''}</span></span><span class="chev">›</span></button>`).join('')}<button class="sr add" data-goal="-1">+ Add a goal</button></div>
+<div class="gh">When I can train</div><div class="grp"><div class="sr" style="display:block"><div style="margin-bottom:8px">Training days</div><div class="chips">${days.map((d,i)=>`<button class="chip sm" data-td="${i}" aria-pressed="${!!S.tdays[i]}">${d}</button>`).join('')}</div></div>
+${rt('start','Earliest start')}${rt('end','Latest finish')}${rc('maxs','Longest weekday session')}${rc('gap','Gap before and after events')}</div>
+<div class="gf">The planner only uses free time on ${tdl.length===7?'any day':tdl.join(', ')||'no days'}, between ${C.start} and ${C.end}.</div>
+<div class="gh">Connections</div><div class="grp">${rp('gcal','Google Calendar',C.gconn?'Connected':'Off')}${rp('garmin','Garmin and data','Synced '+esc(C.garmin))}</div>
+<div class="gh">Health and safety</div><div class="grp">${rp('inj','Injuries and health notes',C.inj.length+' saved')}${rc('ramp','Ramp limit')}${sw('weather','Heat and weather adjustments')}<div class="sr"><span class="grow">Pain red-flag rules<br><span class="m">Always on, for your safety</span></span><span class="v">On</span></div></div>
+<div class="gh">Your team · names and faces</div><div class="grp">${Object.keys(T).map(k=>`<button class="sr" data-set="member:${k}">${face(k,30)}<span class="grow">${esc(T[k].n)}<br><span class="m">${T[k].r}</span></span><span class="chev">›</span></button>`).join('')}</div>
+<div class="gh">Coach style</div>${seg('tone',['Encouraging','Direct'],'s2')}
+<div class="gh">Reminders</div><div class="grp">${sw('remind','Daily check-in')}${S.tg.remind?rt('remT','Check-in reminder at'):''}${sw('sessrem','Before each session')}${S.tg.sessrem?rc('sesT','When'):''}${sw('debrief','Weekly debrief')}${S.tg.debrief?rc('debT','When'):''}</div>
+<div class="gh">Display</div><div class="grp">${rc('wk','Week starts on')}${rc('lang','Language')}<div class="sr"><span class="grow">Distance</span><span style="width:120px">${seg('units',['km','miles'],'s2')}</span></div></div>
+<div class="gh">AI and your data</div><div class="grp">${rc('ai','AI service')}${rp('backup','Backup, restore and delete','')}</div>
+<div class="gf">Your data stays in this app on your phone. Only the AI request leaves it.</div>`}
+
+const MODESYNC=['Back to normal: 6 future sessions restored','Busy week: today and 5 future sessions shortened','Travel: sessions swapped for simple training until the end date','Travel: sessions removed until the end date, restart week added','Sick: sessions paused, easy return week added'];
+const $=id=>document.getElementById(id);
+function render(){
+$('view').innerHTML=V[S.view]();
+$('tabs').innerHTML=tabs.map(([k,l])=>`<button data-tab="${k}" ${S.view===k?'aria-current="page"':''}>${ic[k]}${l}</button>`).join('');
+$('over').innerHTML=S.chat?chatView():S.set?`<div class="set" id="set">${settings()}</div>`:S.sheet?sheet():'';
+const c=$('cms');if(c)c.scrollTop=c.scrollHeight;
+drawToast();S.flipped=false;
+}
+function keep(fn){const y=$('view').scrollTop,s=$('set'),sy=s?s.scrollTop:0;fn();render();$('view').scrollTop=y;const s2=$('set');if(s2)s2.scrollTop=sy}
+const go=v=>{S.sheet=false;S.set=null;S.chat=null;if(v==='settings'){S.set='main';S.notice=''}else if(v==='chat'){S.chat='physio'}else S.view=v;render();$('view').scrollTop=0;const s=$('set');if(s)s.scrollTop=0};
+
+document.addEventListener('click',e=>{
+ const svg=e.target.closest('svg.bm');
+ if(svg){const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+  keep(()=>{const near=S.dots.findIndex(d=>d.side===S.side&&Math.hypot(d.x-pt.x,d.y-pt.y)<24);
+   if(near>=0){S.sel=near;S.miss=false;S.max=false;return}
+   const inside=inBody(pt.x,pt.y);
+   if(!inside){S.miss=true;return}
+   if(S.dots.length>=5){S.max=true;return}
+   S.max=false;S.miss=false;S.dots.push({side:S.side,x:Math.round(pt.x),y:Math.round(pt.y),pain:3,sharp:false,worse:false});S.sel=S.dots.length-1;S.sent=false});return}
+ const t=e.target.closest('[data-tab],[data-act],[data-feel],[data-day],[data-seg],[data-tog],[data-mode],[data-sw],[data-goal],[data-gtype],[data-gmain],[data-td],[data-chat],[data-ask],[data-set],[data-pick],[data-cal],[data-fp],[data-ft],[data-rminj]');if(!t)return;const d=t.dataset;
+ if(d.tab){go(d.tab);return}
+ if(d.act==='settings'||d.act==='goals'){go('settings');return}
+ if(d.chat){S.chat=d.chat;S.sheet=false;render();setTimeout(()=>{const i=$('chatin');if(i&&matchMedia('(hover:hover)').matches)i.focus()},50);return}
+ if(d.ask){ask(d.ask);return}
+ if(d.act==='csend'){ask($('chatin').value);return}
+ if(d.act==='closechat'){S.chat=null;render();return}
+ if(d.feel==='Something hurts'){S.feel=d.feel;keep(()=>{});setTimeout(()=>{S.view='checkin';S.feel='';render();$('view').scrollTop=0},700);return}
+ const C=S.cfg;
+ keep(()=>{
+ if(d.act==='sheet')S.sheet=true;
+ if(d.act==='close')S.sheet=false;
+ if(d.act==='done'){S.sheet=false;sync('Easy run marked done (Fri 4 Dec)',false)}
+ if(d.act==='rd')S.rdOpen=!S.rdOpen;
+ if(d.act==='send'){S.sent=true;const lv=S.dots.map(advice).map(a=>a.c);if(lv.includes('red'))sync('Today\'s run swapped for mobility, Saturday\'s long run shortened to 45 min',false);else if(lv.includes('amb'))sync('Today\'s run shortened to 30 min on a flat route',false)}
+ if(d.act==='redo')S.sent=false;
+ if(d.act==='flip'){S.side=S.side==='front'?'back':'front';S.flipped=true;const i=S.dots.findIndex(x=>x.side===S.side);if(i>=0)S.sel=i}
+ if(d.act==='rmdot'){S.max=false;S.dots.splice(S.sel,1);S.sel=Math.max(0,S.dots.findIndex(x=>x.side===S.side));if(!S.dots.length)S.sel=0}
+ if(d.act==='closeset'){S.set=null;S.notice=''}
+ if(d.act==='setmain'){S.set='main';S.del=0}
+ if(d.set){S.set=d.set;S.notice=''}
+ if(d.pick){const[k,v]=d.pick.split('|');const ch=C[k]!==v;C[k]=v;S.set='main';if(ch&&SYNCK[k])sync(`${CH[k][0]} changed: 6 future sessions re-planned`,false)}
+ if(d.cal)C.cals[d.cal]=C.cals[d.cal]?0:1;
+ if(d.act==='gconn'){C.gconn=!C.gconn}
+ if(d.act==='syncnow')sync('Checked 6 upcoming sessions: all up to date',false);
+ if(d.act==='gsync')C.garmin='just now';
+ if(d.act==='addinj'){const v=$('newinj').value.trim();if(v)C.inj.push(v)}
+ if(d.rminj)C.inj.splice(+d.rminj,1);
+ if(d.fp){const[k,v]=d.fp.split('|');T[S.set.slice(7)].f[k]=v}
+ if(d.ft){const f=T[S.set.slice(7)].f;f[d.ft]=f[d.ft]?0:(d.ft==='beard'?f.hair:1)}
+ if(d.act==='rmphoto')delete T[S.set.slice(7)].photo;
+ if(d.act==='export')C.backup='Backup ready: fitness-backup-2026-12-04.json (14 KB). In the real app it saves to your Files app.';
+ if(d.act==='delask')S.del=1;
+ if(d.act==='delno')S.del=0;
+ if(d.act==='delyes')S.del=2;
+ if(d.act==='gsave'){const g=S.gd;if(!g.name.trim()){g.name='New goal'}if(g.main)S.goals.forEach(x=>x.main=0);
+  if(S.gi<0)S.goals.push({...g,sub:'New goal · '+T.coach.n+' is building a plan for it',pct:0,st:'New'});else Object.assign(S.goals[S.gi],g);
+  S.set='main';S.notice=`Saved "${esc(g.name)}". The plan was rebuilt.`;sync('Plan rebuilt for your goals: 14 future sessions updated',false)}
+ if(d.act==='gdel'){const n=S.goals[S.gi].name;S.goals.splice(S.gi,1);S.set='main';S.notice=`Deleted "${esc(n)}".`;sync('Goal removed: 8 future sessions updated',false)}
+ if(d.feel)S.feel=d.feel;
+ if(d.day)S.day=+d.day;
+ if(d.seg)S[d.seg]=+d.i;
+ if(d.tog){const x=S.dots[S.sel];if(x)x[d.tog]=!x[d.tog]}
+ if(d.mode&&+d.mode!==S.mode){S.mode=+d.mode;sync(MODESYNC[S.mode],false)}
+ if(d.sw)S.tg[d.sw]=!S.tg[d.sw];
+ if(d.td){S.tdays[+d.td]=S.tdays[+d.td]?0:1;sync(`Training days changed: ${S.tdays[+d.td]?'sessions can use':'sessions moved off'} ${days[+d.td]}`,false)}
+ if(d.goal){S.gi=+d.goal;const g=S.goals[S.gi];S.gd=g?{name:g.name,type:g.type,target:g.target,date:g.date,main:g.main}:{name:'',type:0,target:'',date:'',main:0};S.set='goal';S.notice=''}
+ if(d.gtype)S.gd.type=+d.gtype;
+ if(d.gmain)S.gd.main=+d.gmain;
+ })});
+document.addEventListener('input',e=>{const el=e.target;
+ if(el.id==='pain'){const d=S.dots[S.sel];d.pain=+el.value;$('pv').textContent=d.pain;const a=advice(d),fb=$('fb');fb.className='flag '+a.c;fb.innerHTML=`<b>${a.h}</b>${a.t}`}
+ if(el.dataset.gf&&S.gd)S.gd[el.dataset.gf]=el.value;
+ if(el.dataset.mname)T[el.dataset.mname].n=el.value||T[el.dataset.mname].n;
+ if(el.dataset.cfg==='hnotes')S.cfg.hnotes=el.value;
+ if('until' in el.dataset)S.until=el.value});
+document.addEventListener('change',e=>{const el=e.target,k=el.dataset.cfg;
+ if(k&&k!=='hnotes'&&el.value){S.cfg[k]=el.value;keep(()=>{if(SYNCK[k])sync(`Training hours now ${S.cfg.start}–${S.cfg.end}: 6 future sessions re-planned`,false)})}
+ if('until' in el.dataset)sync(`Life mode now runs until ${el.value}: affected sessions updated`);
+ if(el.dataset.photo&&el.files[0]){const k=el.dataset.photo,r=new FileReader();r.onload=()=>{T[k].photo=r.result;keep(()=>{})};r.readAsDataURL(el.files[0])}
+ if(el.dataset.restore&&el.files[0]){S.cfg.restored='Restored from '+el.files[0].name+'. (Mockup: nothing was really loaded.)';keep(()=>{})}});
+document.addEventListener('keydown',e=>{if(e.target.id==='chatin'&&e.key==='Enter'){e.preventDefault();ask(e.target.value)}});
+render();
+}
+</script>
+<script>
+// Service worker: lets the app open instantly and work offline once installed.
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
