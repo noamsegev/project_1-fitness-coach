@@ -49,7 +49,8 @@ body{color:var(--ink);-webkit-tap-highlight-color:transparent}
 .chev{color:var(--mute);font-size:20px}
 .rd{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}
 .light{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px}
-.ready{background:var(--gosoft)}
+.ready,.rdcard.gn{background:var(--gosoft)}.rdcard.amb{background:var(--ambsoft)}.rdcard.red{background:var(--redsoft)}.rdcard.none .light{background:var(--busy);color:var(--mute)}
+.rdcard.gn .light{background:var(--go);box-shadow:0 0 0 6px color-mix(in srgb,var(--go) 22%,transparent)}.rdcard.amb .light{background:var(--amb);box-shadow:0 0 0 6px color-mix(in srgb,var(--amb) 22%,transparent)}.rdcard.red .light{background:var(--red);box-shadow:0 0 0 6px color-mix(in srgb,var(--red) 22%,transparent)}
 .ready .light{background:var(--go);box-shadow:0 0 0 6px color-mix(in srgb,var(--go) 22%,transparent)}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
 .stat{background:var(--scr);border-radius:12px;padding:8px 10px}
@@ -336,9 +337,8 @@ function sync(what,draw=true){S.toast=what;S.log.unshift('Just now · '+what);if
 function drawToast(){$('tst').innerHTML=S.toast&&S.cfg.gconn?`<div class="toast" role="status"><b>Updated in Google Calendar</b>${esc(S.toast)}</div>`:''}
 
 const V={
-today:()=>`${hdr('Good morning, Noam','FRIDAY 4 DECEMBER')}<span class="sample">Sample data for now</span>
-<button class="c tap ready" data-act="rd"><div class="rd"><div class="light">GO</div><div><div class="b" style="font-size:18px">Ready to train</div><div class="m">Sleep and HRV are normal. Train as planned.</div></div></div>
-${S.rdOpen?`<div class="stats"><div class="stat"><span class="m">HRV</span><b>64 ms</b><span class="m">normal</span></div><div class="stat"><span class="m">Sleep</span><b>7 h 32</b><span class="m">+20 min</span></div><div class="stat"><span class="m">Body Battery</span><b>81</b><span class="m">high</span></div></div><div class="m" style="margin-top:8px">Resting HR 52, same as your 7-day average. Synced from Garmin at 6:55.</div>`:`<div class="m" style="margin-top:8px">Tap for the numbers</div>`}</button>
+today:()=>`${hdr('Good morning, Noam','FRIDAY 4 DECEMBER')}<span class="sample">Sessions and week: sample data for now</span>
+${readyCard()}
 <div class="st">Today</div>
 <button class="c tap sess" data-act="sheet"><div class="row"><div class="grow"><div class="time">15:00 – 15:45</div><div class="b" style="font-size:18px;margin:2px 0">Easy run, 40 min</div><div class="m">Zone 2 · about 6.5 km · flat route</div><div style="margin-top:8px"><span class="pill">In daylight, before Friday dinner</span></div></div><span class="chev">›</span></div></button>
 <div class="c"><div class="row"><div class="grow"><div class="b">Hips and ankles prehab</div><div class="m">10 min · any time · from Shira, strength</div></div><span class="m">○</span></div></div>
@@ -463,9 +463,12 @@ ${C.gconn?`<div class="gh">Calendars to read</div><div class="grp">${Object.keys
 <div class="gh">Workouts</div><div class="grp">${rc('write','Write workouts to')}</div>
 <div class="gh">Two-way sync</div><div class="grp"><div class="sr" style="display:block;font-size:14px">When you change anything in the app, the session and every future session it affects are updated in Google Calendar straight away. When you move a workout in Google Calendar, the app picks it up and re-checks the plan.</div><button class="sr" data-act="syncnow" style="color:var(--acc);font-weight:600">Sync now</button></div>
 <div class="gh">Recent changes</div><div class="grp">${S.log.slice(0,6).map(l=>`<div class="sr" style="font-size:14px">${esc(l)}</div>`).join('')}</div>`:''}`;
-if(P==='garmin')return `${back}<h2 class="lt">Garmin and data</h2>
-<div class="grp"><div class="sr"><span class="grow">Garmin<br><span class="m">Last sync ${esc(C.garmin)}</span></span><button class="mini" data-act="gsync">Sync now</button></div>${rt('sc','Morning Shortcut runs at')}${sw('apple','Apple Health as backup','Used if Garmin is down')}</div>
-<div class="gf">The morning Shortcut fetches sleep, HRV, Body Battery and activities before you wake up.</div>`;
+if(P==='garmin'){const l=latestDay();return `${back}<h2 class="lt">Garmin and data</h2>
+<div class="grp"><div class="sr"><span class="grow">Garmin<br><span class="m">${l?`Last data: ${fmtDate(l.date)}, loaded ${new Date(l.synced).toTimeString().slice(0,5)}`:'No data loaded yet'}</span></span><button class="mini" data-act="gpaste">Load now</button></div>${rt('sc','Morning Shortcut runs at')}</div>
+${S.gmsg?`<div class="notice"${S.gok?'':' style="background:var(--ambsoft)"'}>${esc(S.gmsg)}</div>`:''}
+${S.gpaste?`<div class="gh">Paste the Shortcut's data</div><div class="grp"><textarea id="gtext" placeholder="Touch and hold here, then Paste"></textarea><button class="sr" data-act="gtext" style="color:var(--acc);font-weight:600">Load pasted data</button></div>`:''}
+<div class="gf">Each morning the Coach Shortcut on your iPhone fetches sleep, HRV, Body Battery and your recent activities from Garmin and copies them. Open the app and tap Load. ${DB.garmin.acts.length?`${DB.garmin.acts.length} activit${DB.garmin.acts.length>1?'ies':'y'} saved.`:''}</div>
+<div class="grp" style="margin-top:14px"><a class="sr" style="color:var(--acc);font-weight:600;text-decoration:none" href="https://github.com/noamsegev/project_1-fitness-coach/blob/main/docs/garmin-shortcut.md" target="_blank" rel="noopener">How to set up the Shortcut ›</a></div>`}
 if(P==='inj')return `${back}<h2 class="lt">Injuries and health</h2>
 <div class="gh">Past injuries</div><div class="grp">${C.inj.map((x,i)=>`<div class="sr"><span class="grow">${esc(x)}</span><button class="mini" data-rminj="${i}">Remove</button></div>`).join('')}
 <div class="addrow"><input id="newinj" placeholder="Add an injury, e.g. right knee, 2023" aria-label="New injury"><button class="mini" data-act="addinj">Add</button></div></div>
@@ -500,7 +503,7 @@ ${S.notice?`<div class="notice">${S.notice}</div>`:''}
 <div class="gh">When I can train</div><div class="grp"><div class="sr" style="display:block"><div style="margin-bottom:8px">Training days</div><div class="chips">${days.map((d,i)=>`<button class="chip sm" data-td="${i}" aria-pressed="${!!S.tdays[i]}">${d}</button>`).join('')}</div></div>
 ${rt('start','Earliest start')}${rt('end','Latest finish')}${rc('maxs','Longest weekday session')}${rc('gap','Gap before and after events')}</div>
 <div class="gf">The planner only uses free time on ${tdl.length===7?'any day':tdl.join(', ')||'no days'}, between ${C.start} and ${C.end}.</div>
-<div class="gh">Connections</div><div class="grp">${rp('gcal','Google Calendar',C.gconn?'Connected':'Off')}${rp('garmin','Garmin and data','Synced '+esc(C.garmin))}</div>
+<div class="gh">Connections</div><div class="grp">${rp('gcal','Google Calendar',C.gconn?'Connected':'Off')}${rp('garmin','Garmin and data',latestDay()?fmtDate(latestDay().date):'Not set up')}</div>
 <div class="gh">Health and safety</div><div class="grp">${rp('inj','Injuries and health notes',C.inj.length+' saved')}${rc('ramp','Ramp limit')}${sw('weather','Heat and weather adjustments')}${rp('rules','Pain red-flag rules<br><span class="m">Always on, for your safety</span>','On')}</div>
 <div class="gh">Your team · names and faces</div><div class="grp">${Object.keys(T).map(k=>`<button class="sr" data-set="member:${k}">${face(k,30)}<span class="grow">${esc(T[k].n)}<br><span class="m">${T[k].r}</span></span><span class="chev">›</span></button>`).join('')}</div>
 <div class="gh">Coach style</div>${seg('tone',['Encouraging','Direct'],'s2')}
@@ -514,11 +517,11 @@ const $=id=>document.getElementById(id);
 /* ---------- Saved data ----------
    Everything is kept in this phone's browser storage (localStorage) under one key.
    Nothing goes to GitHub. Settings > Backup saves it all as one file. */
-const KEY='coach.v1',DB={checkins:[]};
+const KEY='coach.v1',DB={checkins:[],garmin:{days:{},acts:[]}};
 const ENERGY=['Low','OK','Good','Great'],SORE=['None','Mild','Medium','High'],SLEEP=['Badly','OK','Well'];
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function fmtDate(iso){return new Date(iso+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}
-function snapshot(){return{app:'coach',v:1,saved:new Date().toISOString(),checkins:DB.checkins,chats:S.chats,
+function snapshot(){return{app:'coach',v:1,saved:new Date().toISOString(),checkins:DB.checkins,garmin:DB.garmin,chats:S.chats,
  settings:{cfg:{...S.cfg,backup:'',restored:''},tg:S.tg,goals:S.goals,tdays:S.tdays,units:S.units,tone:S.tone,mode:S.mode,until:S.until,
   team:Object.fromEntries(Object.entries(T).map(([k,m])=>[k,{n:m.n,f:m.f,photo:m.photo||null}]))}}}
 function apply(d){
@@ -528,12 +531,14 @@ function apply(d){
  if(s.cfg)Object.assign(S.cfg,s.cfg);if(s.tg)Object.assign(S.tg,s.tg);
  for(const k of ['goals','tdays','units','tone','mode','until'])if(s[k]!==undefined)S[k]=s[k];
  if(s.team)for(const[k,m]of Object.entries(s.team))if(T[k]){if(m.n)T[k].n=m.n;if(m.f)Object.assign(T[k].f,m.f);if(m.photo)T[k].photo=m.photo;else delete T[k].photo}
- if(d.chats)S.chats=d.chats}
+ if(d.chats)S.chats=d.chats;
+ if(d.garmin&&d.garmin.days)DB.garmin={days:d.garmin.days,acts:Array.isArray(d.garmin.acts)?d.garmin.acts:[]}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(snapshot()))}catch(_){}}
 function load(){try{const r=localStorage.getItem(KEY);if(r)apply(JSON.parse(r))}catch(_){}loadToday()}
 function loadToday(){const c=DB.checkins.find(x=>x.date===today());
  if(c){S.energy=c.energy;S.sore=c.sore;S.sleep=c.sleep;S.dots=c.dots.map(x=>({...x}));S.sent=true}
  else{S.energy=2;S.sore=0;S.sleep=1;S.dots=[];S.sent=false}
+ S.gmsg='';S.gok=false;S.gpaste=false;
  S.sel=0;S.side='front'}
 function sendCheckin(){const rec={date:today(),time:new Date().toTimeString().slice(0,5),energy:S.energy,sore:S.sore,sleep:S.sleep,feel:S.feel||'',dots:S.dots.map(x=>({...x}))};
  rec.level=overall(rec.dots).c;
@@ -546,6 +551,81 @@ async function exportBackup(){const name=`coach-backup-${today()}.json`,text=JSO
 function historyView(){const h=DB.checkins.filter(c=>c.date!==today()).slice(-14).reverse();
  if(!h.length)return '';
  return `<div class="st">Recent check-ins</div><div class="c">${h.map(c=>`<div class="row hist"><span class="lvl ${c.level}" aria-label="${c.level==='red'?'Red flag':c.level==='amb'?'Eased':'OK'}"></span><span class="b" style="width:92px">${fmtDate(c.date)}</span><span class="m grow">${ENERGY[c.energy]} energy · slept ${SLEEP[c.sleep].toLowerCase()} · ${c.dots.length?c.dots.map(d=>region(d.x,d.y,d.side).name.toLowerCase()+' '+d.pain).join(', '):'no pain'}</span></div>`).join('')}</div>`}
+/* ---------- Garmin data ----------
+   Garmin doesn't let web pages call its API (a browser rule called CORS), so a Shortcut on the
+   iPhone fetches the data each morning and copies it. The app then reads it from the clipboard.
+   The Shortcut copies: {"coach":"garmin","date":"YYYY-MM-DD","summary":…,"sleep":…,"hrv":…,"acts":…}
+   where each part is Garmin's own answer, untouched. We search those answers for the fields we need,
+   so small changes in Garmin's format don't break anything. */
+function deep(o,key,seen=0){ // first value stored under `key` anywhere inside o
+ if(!o||typeof o!=='object'||seen>8)return undefined;
+ if(!Array.isArray(o)&&o[key]!==undefined&&o[key]!==null)return o[key];
+ for(const v of Object.values(o)){const r=deep(v,key,seen+1);if(r!==undefined)return r}
+ return undefined}
+const num=v=>typeof v==='number'&&isFinite(v)?v:(typeof v==='string'&&v.trim()!==''&&isFinite(+v)?+v:null);
+const first=(...v)=>{for(const x of v){const n=num(x);if(n!==null)return n}return null};
+function parseGarmin(d){
+ if(!d||d.coach!=='garmin')throw new Error('This is not data from the Coach Shortcut.');
+ const date=/^\d{4}-\d{2}-\d{2}$/.test(d.date)?d.date:today(),sl=d.sleep,hr=d.hrv,su=d.summary;
+ const ov=deep(deep(sl,'sleepScores'),'overall');
+ const stages=['deepSleepSeconds','lightSleepSeconds','remSleepSeconds'].map(k=>num(deep(sl,k))).filter(v=>v!==null);
+ const day={date,synced:new Date().toISOString(),
+  sleepScore:first(ov&&ov.value,deep(sl,'sleepScore')),
+  sleepSec:first(deep(sl,'sleepTimeSeconds'),stages.length?stages.reduce((a,b)=>a+b,0):null),
+  hrv:first(deep(hr,'lastNightAvg')),hrvWeek:first(deep(hr,'weeklyAvg')),
+  hrvLow:first(deep(hr,'balancedLow')),hrvHigh:first(deep(hr,'balancedUpper')),
+  hrvStatus:typeof deep(hr,'status')==='string'?deep(hr,'status').toUpperCase():null,
+  bb:first(deep(su,'bodyBatteryAtWakeTime'),deep(deep(su,'bodyBattery'),'atWakeTime'),deep(su,'bodyBatteryHighestValue'),deep(deep(su,'bodyBattery'),'highestValue'),deep(su,'bodyBatteryMostRecentValue')),
+  rhr:first(deep(su,'restingHeartRate'),deep(su,'restingHeartRateValue'),deep(sl,'restingHeartRate')),
+  rhr7:first(deep(su,'lastSevenDaysAvgRestingHeartRate'))};
+ const list=Array.isArray(d.acts)?d.acts:(deep(d.acts,'activityList')||[]);
+ const acts=(Array.isArray(list)?list:[]).filter(a=>a&&a.activityId).map(a=>({id:a.activityId,name:String(a.activityName||'Activity'),
+  start:String(a.startTimeLocal||'').slice(0,16),type:(a.activityType&&a.activityType.typeKey)||'other',
+  min:Math.round((num(a.duration)||0)/60),km:Math.round((num(a.distance)||0)/10)/100,hr:num(a.averageHR)}));
+ return{day,acts}}
+function importGarmin(text){
+ let d;try{d=JSON.parse(String(text).trim())}catch(_){throw new Error('The clipboard doesn\'t hold Garmin data. Run the Coach Shortcut first.')}
+ const{day,acts}=parseGarmin(d);
+ DB.garmin.days[day.date]=day;
+ const ids=new Set(acts.map(a=>a.id));DB.garmin.acts=acts.concat(DB.garmin.acts.filter(a=>!ids.has(a.id))).sort((a,b)=>a.start<b.start?1:-1).slice(0,300);
+ const cut=new Date(Date.now()-120*864e5).toISOString().slice(0,10);for(const k of Object.keys(DB.garmin.days))if(k<cut)delete DB.garmin.days[k];
+ const n=[day.sleepScore,day.hrv,day.bb,day.rhr].filter(v=>v!==null).length;
+ return `Garmin data for ${fmtDate(day.date)} loaded: ${n} of 4 readings${acts.length?` and ${acts.length} activit${acts.length>1?'ies':'y'}`:''}.`}
+async function pasteGarmin(){
+ try{if(!navigator.clipboard||!navigator.clipboard.readText)throw new Error('no clipboard');const t=await navigator.clipboard.readText();S.gmsg=importGarmin(t);S.gok=true}
+ catch(e){S.gok=false;S.gmsg=e.message==='no clipboard'||e.name==='NotAllowedError'?'The app couldn\'t read the clipboard. Paste the data into the box below instead.':e.message;S.gpaste=true}
+ keep(()=>{})}
+const latestDay=()=>{const k=Object.keys(DB.garmin.days).sort().pop();return k?DB.garmin.days[k]:null};
+const hm=sec=>`${Math.floor(sec/3600)} h ${String(Math.round(sec%3600/60)).padStart(2,'0')}`;
+
+/* Readiness: a simple, explainable traffic light. Each reason that fires is shown to you.
+   Red: HRV status low or poor, sleep score under 45, Body Battery under 25, resting HR 7+ above your
+        7-day average, or today's check-in had a pain red flag.
+   Amber: HRV unbalanced, sleep score under 60, under 6 h sleep, Body Battery under 50,
+        resting HR 4+ above average, or low energy after a bad night (check-in). */
+function readiness(){const g=DB.garmin.days[today()]||null,c=DB.checkins.find(x=>x.date===today());
+ const red=[],amb=[];
+ if(g){
+  if(['LOW','POOR'].includes(g.hrvStatus))red.push('HRV is low');else if(g.hrvStatus==='UNBALANCED')amb.push('HRV is unbalanced');
+  if(g.sleepScore!==null){if(g.sleepScore<45)red.push('poor sleep score');else if(g.sleepScore<60)amb.push('fair sleep score')}
+  if(g.sleepSec!==null&&g.sleepSec<6*3600&&!(g.sleepScore!==null&&g.sleepScore<60))amb.push('under 6 hours of sleep');
+  if(g.bb!==null){if(g.bb<25)red.push('Body Battery is very low');else if(g.bb<50)amb.push('Body Battery is low')}
+  if(g.rhr!==null&&g.rhr7!==null){if(g.rhr-g.rhr7>=7)red.push('resting heart rate is well above normal');else if(g.rhr-g.rhr7>=4)amb.push('resting heart rate is up')}}
+ if(c&&c.level==='red')red.push('your check-in has a pain red flag');
+ else if(c&&c.energy===0&&c.sleep===0)amb.push('low energy after a bad night');
+ if(!g&&!c)return null;
+ const why=a=>a.join(', ').replace(/^./,x=>x.toUpperCase())+'.';
+ if(red.length)return{c:'red',light:'REST',h:'Rest or recover',t:why(red)+' Today is for easy movement only.',g};
+ if(amb.length)return{c:'amb',light:'EASY',h:'Take it easy',t:why(amb)+' Keep today\'s session short and easy.',g};
+ return{c:'gn',light:'GO',h:'Ready to train',t:g?'Sleep, HRV and Body Battery look normal. Train as planned.':'Your check-in looks good. Train as planned.',g}}
+function readyCard(){const r=readiness(),last=latestDay();
+ if(!r)return `<div class="c rdcard none"><div class="rd"><div class="light">?</div><div><div class="b" style="font-size:18px">No data yet today</div><div class="m">${last?`Last Garmin data: ${fmtDate(last.date)}. `:''}Run the Coach Shortcut, then load it here. Or do a check-in.</div></div></div>
+<button class="btn" data-act="gpaste" style="margin-top:12px">Load Garmin data</button>${S.gmsg&&!S.gok?`<div class="flag amb">${esc(S.gmsg)}</div>`:''}</div>`;
+ const g=r.g,st=(l,v,sub)=>`<div class="stat"><span class="m">${l}</span><b>${v}</b><span class="m">${sub}</span></div>`;
+ return `<button class="c tap rdcard ${r.c}" data-act="rd"><div class="rd"><div class="light">${r.light}</div><div><div class="b" style="font-size:18px">${r.h}</div><div class="m">${esc(r.t)}</div></div></div>
+${S.rdOpen&&g?`<div class="stats">${st('HRV',g.hrv!==null?g.hrv+' ms':'–',g.hrvStatus?g.hrvStatus.toLowerCase():(g.hrvWeek?'7-day '+g.hrvWeek:''))}${st('Sleep',g.sleepSec!==null?hm(g.sleepSec):'–',g.sleepScore!==null?'score '+g.sleepScore:'')}${st('Body Battery',g.bb!==null?g.bb:'–',g.bb===null?'':g.bb>=75?'high':g.bb>=50?'OK':'low')}</div><div class="m" style="margin-top:8px">${g.rhr!==null?`Resting HR ${g.rhr}${g.rhr7!==null?`, 7-day average ${g.rhr7}`:''}. `:''}Loaded from Garmin at ${new Date(g.synced).toTimeString().slice(0,5)}.</div>`:`<div class="m" style="margin-top:8px">${g?'Tap for the numbers':'Garmin data not loaded yet today.'}</div>`}</button>
+${!g?`<button class="btn sec" data-act="gpaste" style="margin-top:0">Load Garmin data</button>`:''}${S.gmsg&&S.view==='today'?`<div class="flag ${S.gok?'gn':'amb'}" style="margin-bottom:10px">${esc(S.gmsg)}</div>`:''}`}
+
 function render(){
 $('view').innerHTML=V[S.view]();
 $('tabs').innerHTML=tabs.map(([k,l])=>`<button data-tab="${k}" ${S.view===k?'aria-current="page"':''}>${ic[k]}${l}</button>`).join('');
@@ -575,6 +655,8 @@ document.addEventListener('click',e=>{
  if(d.act==='closechat'){S.chat=null;render();return}
  if(d.feel==='Something hurts'){S.feel=d.feel;keep(()=>{});setTimeout(()=>{S.view='checkin';S.feel='';render();$('view').scrollTop=0},700);return}
  const C=S.cfg;
+ if(d.act==='gpaste'){S.gmsg='';pasteGarmin();return}
+ if(d.act==='gtext'){try{S.gmsg=importGarmin($('gtext').value);S.gok=true;S.gpaste=false}catch(e){S.gmsg=e.message;S.gok=false}keep(()=>{});return}
  if(d.act==='delyes'){try{localStorage.removeItem(KEY)}catch(_){}location.reload();return}
  keep(()=>{
  if(d.act==='sheet')S.sheet=true;
@@ -585,14 +667,13 @@ document.addEventListener('click',e=>{
  if(d.act==='redo')S.sent=false;
  if(d.act==='flip'){S.side=S.side==='front'?'back':'front';S.flipped=true;const i=S.dots.findIndex(x=>x.side===S.side);if(i>=0)S.sel=i}
  if(d.act==='rmdot'){S.max=false;S.dots.splice(S.sel,1);S.sel=Math.max(0,S.dots.findIndex(x=>x.side===S.side));if(!S.dots.length)S.sel=0}
- if(d.act==='closeset'){S.set=null;S.notice=''}
+ if(d.act==='closeset'){S.set=null;S.notice='';S.gmsg='';S.gpaste=false}
  if(d.act==='setmain'){S.set='main';S.del=0}
  if(d.set){S.set=d.set;S.notice=''}
  if(d.pick){const[k,v]=d.pick.split('|');const ch=C[k]!==v;C[k]=v;S.set='main';if(ch&&SYNCK[k])sync(`${CH[k][0]} changed: 6 future sessions re-planned`,false)}
  if(d.cal)C.cals[d.cal]=C.cals[d.cal]?0:1;
  if(d.act==='gconn'){C.gconn=!C.gconn}
  if(d.act==='syncnow')sync('Checked 6 upcoming sessions: all up to date',false);
- if(d.act==='gsync')C.garmin='just now';
  if(d.act==='addinj'){const v=$('newinj').value.trim();if(v)C.inj.push(v)}
  if(d.rminj)C.inj.splice(+d.rminj,1);
  if(d.fp){const[k,v]=d.fp.split('|');T[S.set.slice(7)].f[k]=v}

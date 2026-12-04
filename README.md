@@ -35,5 +35,6 @@ Settings > Backup saves everything as one file you can keep in Files, and restor
 
 ## Status
 
-Step 2 of 7: check-ins are real and saved on the phone, with the safety rules. Still sample data elsewhere.
-Next: Garmin, goals and plan, Google Calendar, the AI team, and progress charts.
+Step 3 of 7: Garmin data (sleep, HRV, Body Battery, resting HR, activities) drives the readiness light on Today.
+It arrives through a morning Shortcut: see [docs/garmin-shortcut.md](docs/garmin-shortcut.md).
+Next: goals and plan, Google Calendar, the AI team, and progress charts.
