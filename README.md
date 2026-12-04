@@ -27,6 +27,18 @@ Built into the app (`index.html`, "Safety rules"). No setting can turn them off 
 5. Pain 4 to 6, sharp, or worse when running: the plan is eased.
 6. A spot is 2 points worse than last time: the plan is eased.
 
+## How the plan works
+
+A simple rule-based planner in `index.html` ("The plan"), no AI, so the same inputs always give the same plan.
+
+- **Phases** count back from the race date: Base, Build (9 weeks out), Peak (3 weeks out), Race week.
+- **Volume**: your average weekly running over the last 3 weeks (from Garmin) plus at most 10%.
+  Every 4th week is easier (80%), and the last two weeks taper.
+- **Week shape**: long run on Saturday (or the nearest free day), one quality session in Build and Peak with a
+  day's gap from the long run, easy runs spread out, strength if you have a strength goal.
+- **Today** is adjusted by readiness: amber makes it shorter and easy, red makes it mobility only.
+- **Life modes** on the Team tab (busy, travel, sick) reshape the days until the end date.
+
 ## Privacy
 
 The code is public, but personal data and keys (Garmin, Google, AI) are never stored here.
@@ -35,6 +47,7 @@ Settings > Backup saves everything as one file you can keep in Files, and restor
 
 ## Status
 
-Step 3 of 7: Garmin data (sleep, HRV, Body Battery, resting HR, activities) drives the readiness light on Today.
-It arrives through a morning Shortcut: see [docs/garmin-shortcut.md](docs/garmin-shortcut.md).
-Next: goals and plan, Google Calendar, the AI team, and progress charts.
+Step 4 of 7: a real weekly plan (Sunday to Saturday) built from your main goal, training days and Garmin history,
+with the ramp guard and readiness adjustments. Garmin arrives through a morning Shortcut:
+see [docs/garmin-shortcut.md](docs/garmin-shortcut.md).
+Next: Google Calendar (session times), the AI team, and progress charts.

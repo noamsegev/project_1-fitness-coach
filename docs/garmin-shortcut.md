@@ -52,6 +52,9 @@ then pick that variable from the bar above the keyboard (or choose **Select Vari
 
     `{"coach":"garmin","date":"`*[Day]*`","summary":`*[Summary]*`,"sleep":`*[Sleep]*`,"hrv":`*[HRV]*`,"acts":`*[Acts]*`}`
 
+    Type the quote marks as plain `"`. If your keyboard turns them into curly “ ”, the app fixes that
+    itself, but you can also switch it off in Settings > General > Keyboard > Smart Punctuation.
+
 17. **Copy to Clipboard**.
 18. **Show Notification**. Text: `Garmin data ready. Open Coach and tap Load.`
 
@@ -65,6 +68,14 @@ choose **Always Allow**. Then open Coach and tap **Load Garmin data** on Today, 
 
 If the app says some readings are missing, or shows "–", tell Claude which ones.
 (Garmin's answers don't always use the same names, and they may need a small fix in the app.)
+
+## If the app says something is wrong
+
+The app's message names the problem: the clipboard is empty, it holds something else, the text isn't in the
+right shape (with the spot it got stuck), or Garmin didn't answer for one part.
+
+To see exactly what the Shortcut copied, add a **Quick Look** action at the very end and run it again.
+It shows only health data, never your key or token, so it's safe to screenshot. Remove Quick Look afterwards.
 
 ## Run it every morning
 
