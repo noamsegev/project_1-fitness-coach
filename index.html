@@ -578,14 +578,30 @@ function parseGarmin(d){
   start:String(a.startTimeLocal||'').slice(0,16),type:(a.activityType&&a.activityType.typeKey)||'other',
   min:Math.round((num(a.duration)||0)/60),km:Math.round((num(a.distance)||0)/10)/100,hr:num(a.averageHR)}));
  return{day,acts}}
+// Turns the Shortcut's text into data, forgiving the usual iPhone hiccups, and explains clearly when it can't.
+function readShortcutText(text){
+ let t=String(text||'').trim();
+ if(!t)throw new Error('The clipboard is empty. Run the Coach Shortcut, then tap Load again.');
+ if(!/coach/.test(t))throw new Error(`The clipboard holds something else (it starts with "${t.slice(0,30)}…"). Run the Coach Shortcut, then come straight back and tap Load.`);
+ t=t.replace(/[“”„‟″]/g,'"').replace(/[‘’]/g,"'"); // iPhone "smart quotes" in the Text action
+ t=t.replace(/:\s*(?=[,}])/g,':null'); // a Garmin answer that came back empty
+ try{return JSON.parse(t)}catch(e){
+  const m=String(e.message).match(/position (\d+)/),pos=m?+m[1]:-1;
+  const near=pos>=0?t.slice(Math.max(0,pos-40),pos+20):t.slice(0,60);
+  throw new Error(`The Shortcut's text isn't in the right shape near: ${near.replace(/\s+/g,' ')} … Check the last Text action in the Shortcut matches the guide exactly.`)}}
+function partProblems(d){ // which Garmin answers look like errors
+ const bad=[];for(const[k,l]of [['summary','daily summary'],['sleep','sleep'],['hrv','HRV'],['acts','activities']]){const v=d[k];
+  if(v===null||v===undefined||typeof v!=='object'||(!Array.isArray(v)&&(v.error||v.errorMessage||(v.message&&Object.keys(v).length<4))))bad.push(l)}
+ return bad}
 function importGarmin(text){
- let d;try{d=JSON.parse(String(text).trim())}catch(_){throw new Error('The clipboard doesn\'t hold Garmin data. Run the Coach Shortcut first.')}
+ const d=readShortcutText(text);
  const{day,acts}=parseGarmin(d);
  DB.garmin.days[day.date]=day;
  const ids=new Set(acts.map(a=>a.id));DB.garmin.acts=acts.concat(DB.garmin.acts.filter(a=>!ids.has(a.id))).sort((a,b)=>a.start<b.start?1:-1).slice(0,300);
  const cut=new Date(Date.now()-120*864e5).toISOString().slice(0,10);for(const k of Object.keys(DB.garmin.days))if(k<cut)delete DB.garmin.days[k];
  const n=[day.sleepScore,day.hrv,day.bb,day.rhr].filter(v=>v!==null).length;
- return `Garmin data for ${fmtDate(day.date)} loaded: ${n} of 4 readings${acts.length?` and ${acts.length} activit${acts.length>1?'ies':'y'}`:''}.`}
+ const bad=partProblems(d);
+ return `${bad.length?`Garmin didn't answer for: ${bad.join(', ')}. `:''}Garmin data for ${fmtDate(day.date)} loaded: ${n} of 4 readings${acts.length?` and ${acts.length} activit${acts.length>1?'ies':'y'}`:''}.`}
 async function pasteGarmin(){
  try{if(!navigator.clipboard||!navigator.clipboard.readText)throw new Error('no clipboard');const t=await navigator.clipboard.readText();S.gmsg=importGarmin(t);S.gok=true}
  catch(e){S.gok=false;S.gmsg=e.message==='no clipboard'||e.name==='NotAllowedError'?'The app couldn\'t read the clipboard. Paste the data into the box below instead.':e.message;S.gpaste=true}
