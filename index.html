@@ -22,6 +22,8 @@
 html,body{margin:0;height:100%;background:var(--scr);overflow:hidden;-webkit-text-size-adjust:100%}
 body{color:var(--ink);-webkit-tap-highlight-color:transparent}
 .phone button:focus-visible,.phone a:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.lvl{width:10px;height:10px;border-radius:50%;flex:none;background:var(--go)}.lvl.amb{background:var(--amb)}.lvl.red{background:var(--red)}
+.hist{padding:7px 0;border-bottom:1px solid var(--line);align-items:flex-start}.hist:last-child{border-bottom:0}.hist .lvl{margin-top:6px}
 .sample{display:inline-block;margin:0 0 12px;font-size:12px;font-weight:600;color:var(--amb);background:var(--ambsoft);padding:4px 10px;border-radius:999px}
 /* phone */
 .scr{position:fixed;inset:0;overflow:hidden;background:var(--scr);font:15px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;color:var(--ink)}
@@ -287,11 +289,29 @@ ankle:['ankle','Run on flat, even ground only. If you can\'t walk 4 steps on it,
 achilles:['Achilles','No hills or speed work. Pain that is worst in the morning for 3 days or more needs a physio.'],
 foot:['foot','Shorter run on soft ground. Pain on top of the foot that hurts to press needs a physio.'],
 heel:['heel','Heel pain on your first steps in the morning is common (plantar fasciitis). Roll your foot on a ball, and tell the physio if it lasts a week.']};
-function advice(d){const r=region(d.x,d.y,d.side);
+/* ---------- Safety rules ----------
+   Hard-coded on purpose: no setting can turn them off, and the AI can't overrule them.
+   1. Chest pain: stop training now. Emergency number if it is severe.
+   2. Pain 7 or more out of 10, or sharp AND worse when running: red flag, no running today.
+   3. The same spot hurt (3 or more) on 3 or more of the last 7 days: red flag, see a physio.
+   4. Pain 4 to 6, or sharp, or worse when running: plan eased.
+   5. The same spot is 2 or more points worse than at the last check-in: plan eased.
+   6. Three or more spots at 4 or more on one day: red flag, rest day. */
+function past(name){ // this spot's worst pain on each earlier check-in in the last 7 days, oldest first
+ const t=today(),from=Date.parse(t)-7*864e5;
+ return DB.checkins.filter(c=>c.date<t&&Date.parse(c.date)>=from).map(c=>Math.max(-1,...c.dots.filter(x=>region(x.x,x.y,x.side).name===name).map(x=>x.pain))).filter(v=>v>=0)}
+function advice(d){const r=region(d.x,d.y,d.side),tip=R[r.k][1];
  if(r.k==='chest')return{c:'red',h:'Urgent',t:R.chest[1]};
- if(d.pain>=7||(d.sharp&&d.worse))return{c:'red',h:'Red flag: no running today',t:'Your session is swapped for gentle mobility. '+R[r.k][1]+' If it isn\'t better in 3 days, see a physio or doctor.'};
- if(d.pain>=4||d.sharp||d.worse)return{c:'amb',h:'Plan eased',t:R[r.k][1]};
- return{c:'gn',h:'Mild: train as planned',t:'Stop if it gets worse. '+R[r.k][1]}}
+ const p=past(r.name),sore=p.filter(v=>v>=3).length+(d.pain>=3?1:0);
+ if(d.pain>=7||(d.sharp&&d.worse))return{c:'red',h:'Red flag: no running today',t:'Your session is swapped for gentle mobility. '+tip+' If it isn\'t better in 3 days, see a physio or doctor.'};
+ if(d.pain>=3&&sore>=3)return{c:'red',h:'Red flag: this keeps coming back',t:`Your ${r.name.toLowerCase()} has hurt on ${sore} of the last 7 days. Rest it and see a physio before you run on it again. `+tip};
+ if(d.pain>=4||d.sharp||d.worse)return{c:'amb',h:'Plan eased',t:tip};
+ if(p.length&&d.pain-p[p.length-1]>=2)return{c:'amb',h:'Plan eased: it\'s getting worse',t:`Up from ${p[p.length-1]} last time. `+tip};
+ return{c:'gn',h:'Mild: train as planned',t:'Stop if it gets worse. '+tip}}
+function overall(dots){
+ if(!dots.length)return{c:'gn',h:'No pain today',t:'Train as planned.'};
+ if(dots.filter(d=>d.pain>=4).length>=3)return{c:'red',h:'Red flag: rest day',t:'Three or more painful spots today. Take a rest day and check in again tomorrow.'};
+ const a=dots.map(advice);return a.find(x=>x.c==='red')||a.find(x=>x.c==='amb')||a[0]}
 
 function hdr(t,sub){return `${sub?`<div class="hd" style="margin-top:4px"><div class="dt">${sub}</div>${gb()}</div><h2 class="lt">${t}</h2>`:`<div class="hd" style="margin:8px 0 14px"><h2 class="lt" style="margin:0">${t}</h2>${gb()}</div>`}`}
 const gb=()=>`<button class="gear" data-act="settings" aria-label="Settings">${gear}</button>`;
@@ -343,7 +363,10 @@ plan:()=>{const p=plan[S.day];return `${hdr('Plan')}
 ${p.busy.map(b=>blk(b[0],b[1],'busy',b[2])).join('')}${p.t?blk(p.t,p.e,'wo'+(p.st==='done'?' done':''),p.s):''}</div>`},
 
 checkin:()=>{
-if(S.sent){const ds=S.dots;return `${hdr('Check-in')}<div class="c ready"><div class="b" style="font-size:18px">Sent to the team</div><div class="m">${ds.length?`Eitan (physio) has ${ds.length} pain spot${ds.length>1?'s':''}: ${ds.map(d=>region(d.x,d.y,d.side).name.toLowerCase()).join(', ')}.`:'Lia (recovery) will use this for tomorrow\'s plan.'}</div></div><button class="btn sec" data-act="redo">Edit check-in</button>`}
+if(S.sent){const ds=S.dots,o=overall(ds),c=DB.checkins.find(x=>x.date===today());return `${hdr('Check-in')}<div class="c ready"><div class="b" style="font-size:18px">Saved for today</div><div class="m">${c?`At ${c.time}. `:''}${ENERGY[S.energy]} energy, ${S.sore?SORE[S.sore].toLowerCase():'no'} soreness, slept ${SLEEP[S.sleep].toLowerCase()}.</div></div>
+${ds.length===1?'':`<div class="flag ${o.c}"><b>${o.h}</b>${o.t}</div>`}
+${ds.map(d=>{const a=advice(d);return `<div class="c" style="margin-top:10px"><div class="b">${region(d.x,d.y,d.side).name} · pain ${d.pain} of 10${d.sharp?' · sharp':''}${d.worse?' · worse when running':''}</div><div class="flag ${a.c}"><b>${a.h}</b>${a.t}</div></div>`}).join('')}
+<button class="btn sec" data-act="redo">Edit today's check-in</button>${historyView()}`}
 const d=S.dots[S.sel];
 return `${hdr('Check-in')}<div class="m" style="margin-top:-8px">Takes about 30 seconds.</div>
 <div class="q">Energy</div>${seg('energy',['Low','OK','Good','Great'])}
@@ -353,7 +376,7 @@ return `${hdr('Check-in')}<div class="m" style="margin-top:-8px">Takes about 30 
 <div class="bodywrap"><div class="bodybox"><span class="side">${S.side==='front'?'Front':'Back'}</span><button class="flip" data-act="flip" aria-label="Turn the body around">⇄ ${S.side==='front'?'Back':'Front'}</button>${body()}</div>
 <div id="pp">${painPanel()}</div></div>
 <div class="m" style="margin-top:6px">${S.max?'<b style="color:var(--red)">You can mark up to 5 spots.</b> Remove one to add another.':S.miss?'Tap on the body itself to place a dot.':`${S.dots.length} of 5 spots marked.`}</div>
-<button class="btn" data-act="send">Send to the team</button>`},
+<button class="btn" data-act="send">Save check-in</button>${historyView()}`},
 
 progress:()=>`${hdr('Progress')}
 ${S.goals.map(g=>`<div class="c goal"><div class="row"><span class="b grow">${esc(g.name)}</span><span class="${g.pct?'ok':'m'}">${esc(g.st)}</span></div><div class="bar"><i style="width:${g.pct}%"></i></div><div class="m">${esc(g.sub)}</div></div>`).join('')}
@@ -459,14 +482,17 @@ return `${back}<div style="text-align:center;margin:6px 0 10px">${face(k,92)}<di
 <div class="gh">Extras</div><div class="grp"><div class="sws"><button class="chip sm" data-ft="glasses" aria-pressed="${!!f.glasses}">Glasses</button><button class="chip sm" data-ft="beard" aria-pressed="${!!f.beard}">Beard</button></div></div>
 <label class="btn sec filelbl">Use a photo instead<input type="file" accept="image/*" data-photo="${k}"></label>
 ${T[k].photo?'<button class="btn del" data-act="rmphoto">Remove photo</button>':''}`}
+if(P==='rules')return `${back}<h2 class="lt">Red-flag rules</h2>
+<div class="grp">${[['red','Chest pain','Stop training now. If it feels heavy, spreads to your arm or jaw, or you are short of breath, call 101.'],['red','Pain 7 or more out of 10, or sharp and worse when running','No running today. Gentle mobility instead.'],['red','The same spot hurts on 3 of the last 7 days','Rest it and see a physio before running on it again.'],['red','Three or more painful spots on one day','Rest day.'],['amb','Pain 4 to 6, sharp, or worse when running','The plan is eased: shorter, flatter, slower.'],['amb','A spot is 2 points worse than last time','The plan is eased.']].map(([c,h,t])=>`<div class="sr" style="align-items:flex-start"><span class="lvl ${c}" style="margin-top:6px"></span><span class="grow"><b>${h}</b><br><span class="m">${t}</span></span></div>`).join('')}</div>
+<div class="gf">These rules are built into the app. No setting can turn them off and the AI team can't overrule them. They are guidance, not a diagnosis: if you are worried, see a doctor.</div>`;
 if(P==='backup')return `${back}<h2 class="lt">Your data</h2>
 <div class="grp"><button class="sr" data-act="export"><span class="grow">Export a backup</span><span class="chev">›</span></button>
 <label class="sr filelbl" style="text-align:left;display:flex"><span class="grow">Restore from a backup</span><span class="chev">›</span><input type="file" accept=".json,application/json" data-restore="1"></label></div>
 ${C.backup?`<div class="notice">${esc(C.backup)}</div>`:''}${C.restored?`<div class="notice">${esc(C.restored)}</div>`:''}
 <div class="gf">Your data lives in the app on your phone. Export a backup now and then, for example before changing phones.</div>
 <div class="gh">Danger zone</div><div class="grp"><button class="sr" data-act="delask" style="color:var(--red)">Delete all my data</button></div>
-${S.del===1?`<div class="conf"><b>Delete everything?</b><br>Goals, check-ins, chats and settings are removed from this phone. Workouts the app added to Google Calendar are removed too. Your other events are never touched.<div class="row" style="margin-top:10px"><button class="mini" data-act="delno">Cancel</button><button class="mini" data-act="delyes" style="background:var(--red);color:#fff">Yes, delete</button></div></div>`:''}
-${S.del===2?'<div class="notice">Everything was deleted. (This is a mockup, so nothing was really removed.)</div>':''}`;
+${S.del===1?`<div class="conf"><b>Delete everything?</b><br>Goals, check-ins, chats and settings are removed from this phone. Export a backup first if you might want them back.<div class="row" style="margin-top:10px"><button class="mini" data-act="delno">Cancel</button><button class="mini" data-act="delyes" style="background:var(--red);color:#fff">Yes, delete</button></div></div>`:''}
+`;
 const tdl=S.tdays.map((v,i)=>v?days[i]:'').filter(Boolean);
 return `<button class="back" data-act="closeset">‹ Back</button><h2 class="lt">Settings</h2>
 ${S.notice?`<div class="notice">${S.notice}</div>`:''}
@@ -475,7 +501,7 @@ ${S.notice?`<div class="notice">${S.notice}</div>`:''}
 ${rt('start','Earliest start')}${rt('end','Latest finish')}${rc('maxs','Longest weekday session')}${rc('gap','Gap before and after events')}</div>
 <div class="gf">The planner only uses free time on ${tdl.length===7?'any day':tdl.join(', ')||'no days'}, between ${C.start} and ${C.end}.</div>
 <div class="gh">Connections</div><div class="grp">${rp('gcal','Google Calendar',C.gconn?'Connected':'Off')}${rp('garmin','Garmin and data','Synced '+esc(C.garmin))}</div>
-<div class="gh">Health and safety</div><div class="grp">${rp('inj','Injuries and health notes',C.inj.length+' saved')}${rc('ramp','Ramp limit')}${sw('weather','Heat and weather adjustments')}<div class="sr"><span class="grow">Pain red-flag rules<br><span class="m">Always on, for your safety</span></span><span class="v">On</span></div></div>
+<div class="gh">Health and safety</div><div class="grp">${rp('inj','Injuries and health notes',C.inj.length+' saved')}${rc('ramp','Ramp limit')}${sw('weather','Heat and weather adjustments')}${rp('rules','Pain red-flag rules<br><span class="m">Always on, for your safety</span>','On')}</div>
 <div class="gh">Your team · names and faces</div><div class="grp">${Object.keys(T).map(k=>`<button class="sr" data-set="member:${k}">${face(k,30)}<span class="grow">${esc(T[k].n)}<br><span class="m">${T[k].r}</span></span><span class="chev">›</span></button>`).join('')}</div>
 <div class="gh">Coach style</div>${seg('tone',['Encouraging','Direct'],'s2')}
 <div class="gh">Reminders</div><div class="grp">${sw('remind','Daily check-in')}${S.tg.remind?rt('remT','Check-in reminder at'):''}${sw('sessrem','Before each session')}${S.tg.sessrem?rc('sesT','When'):''}${sw('debrief','Weekly debrief')}${S.tg.debrief?rc('debT','When'):''}</div>
@@ -485,12 +511,48 @@ ${rt('start','Earliest start')}${rt('end','Latest finish')}${rc('maxs','Longest 
 
 const MODESYNC=['Back to normal: 6 future sessions restored','Busy week: today and 5 future sessions shortened','Travel: sessions swapped for simple training until the end date','Travel: sessions removed until the end date, restart week added','Sick: sessions paused, easy return week added'];
 const $=id=>document.getElementById(id);
+/* ---------- Saved data ----------
+   Everything is kept in this phone's browser storage (localStorage) under one key.
+   Nothing goes to GitHub. Settings > Backup saves it all as one file. */
+const KEY='coach.v1',DB={checkins:[]};
+const ENERGY=['Low','OK','Good','Great'],SORE=['None','Mild','Medium','High'],SLEEP=['Badly','OK','Well'];
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function fmtDate(iso){return new Date(iso+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}
+function snapshot(){return{app:'coach',v:1,saved:new Date().toISOString(),checkins:DB.checkins,chats:S.chats,
+ settings:{cfg:{...S.cfg,backup:'',restored:''},tg:S.tg,goals:S.goals,tdays:S.tdays,units:S.units,tone:S.tone,mode:S.mode,until:S.until,
+  team:Object.fromEntries(Object.entries(T).map(([k,m])=>[k,{n:m.n,f:m.f,photo:m.photo||null}]))}}}
+function apply(d){
+ if(!d||d.app!=='coach')throw new Error('not a Coach backup');
+ DB.checkins=Array.isArray(d.checkins)?d.checkins:[];
+ const s=d.settings||{};
+ if(s.cfg)Object.assign(S.cfg,s.cfg);if(s.tg)Object.assign(S.tg,s.tg);
+ for(const k of ['goals','tdays','units','tone','mode','until'])if(s[k]!==undefined)S[k]=s[k];
+ if(s.team)for(const[k,m]of Object.entries(s.team))if(T[k]){if(m.n)T[k].n=m.n;if(m.f)Object.assign(T[k].f,m.f);if(m.photo)T[k].photo=m.photo;else delete T[k].photo}
+ if(d.chats)S.chats=d.chats}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(snapshot()))}catch(_){}}
+function load(){try{const r=localStorage.getItem(KEY);if(r)apply(JSON.parse(r))}catch(_){}loadToday()}
+function loadToday(){const c=DB.checkins.find(x=>x.date===today());
+ if(c){S.energy=c.energy;S.sore=c.sore;S.sleep=c.sleep;S.dots=c.dots.map(x=>({...x}));S.sent=true}
+ else{S.energy=2;S.sore=0;S.sleep=1;S.dots=[];S.sent=false}
+ S.sel=0;S.side='front'}
+function sendCheckin(){const rec={date:today(),time:new Date().toTimeString().slice(0,5),energy:S.energy,sore:S.sore,sleep:S.sleep,feel:S.feel||'',dots:S.dots.map(x=>({...x}))};
+ rec.level=overall(rec.dots).c;
+ DB.checkins=DB.checkins.filter(c=>c.date!==rec.date).concat(rec).sort((a,b)=>a.date<b.date?-1:1);S.sent=true;setTimeout(()=>{$('view').scrollTop=0})}
+async function exportBackup(){const name=`coach-backup-${today()}.json`,text=JSON.stringify(snapshot(),null,1);
+ const file=new File([text],name,{type:'application/json'});
+ try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return 'Backup shared. Choose "Save to Files" to keep it.'}}catch(e){if(e.name==='AbortError')return ''}
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+ return `Backup saved as ${name}.`}
+function historyView(){const h=DB.checkins.filter(c=>c.date!==today()).slice(-14).reverse();
+ if(!h.length)return '';
+ return `<div class="st">Recent check-ins</div><div class="c">${h.map(c=>`<div class="row hist"><span class="lvl ${c.level}" aria-label="${c.level==='red'?'Red flag':c.level==='amb'?'Eased':'OK'}"></span><span class="b" style="width:92px">${fmtDate(c.date)}</span><span class="m grow">${ENERGY[c.energy]} energy · slept ${SLEEP[c.sleep].toLowerCase()} · ${c.dots.length?c.dots.map(d=>region(d.x,d.y,d.side).name.toLowerCase()+' '+d.pain).join(', '):'no pain'}</span></div>`).join('')}</div>`}
 function render(){
 $('view').innerHTML=V[S.view]();
 $('tabs').innerHTML=tabs.map(([k,l])=>`<button data-tab="${k}" ${S.view===k?'aria-current="page"':''}>${ic[k]}${l}</button>`).join('');
 $('over').innerHTML=S.chat?chatView():S.set?`<div class="set" id="set">${settings()}</div>`:S.sheet?sheet():'';
 const c=$('cms');if(c)c.scrollTop=c.scrollHeight;
 drawToast();S.flipped=false;
+save();
 }
 function keep(fn){const y=$('view').scrollTop,s=$('set'),sy=s?s.scrollTop:0;fn();render();$('view').scrollTop=y;const s2=$('set');if(s2)s2.scrollTop=sy}
 const go=v=>{S.sheet=false;S.set=null;S.chat=null;if(v==='settings'){S.set='main';S.notice=''}else if(v==='chat'){S.chat='physio'}else S.view=v;render();$('view').scrollTop=0;const s=$('set');if(s)s.scrollTop=0};
@@ -513,12 +575,13 @@ document.addEventListener('click',e=>{
  if(d.act==='closechat'){S.chat=null;render();return}
  if(d.feel==='Something hurts'){S.feel=d.feel;keep(()=>{});setTimeout(()=>{S.view='checkin';S.feel='';render();$('view').scrollTop=0},700);return}
  const C=S.cfg;
+ if(d.act==='delyes'){try{localStorage.removeItem(KEY)}catch(_){}location.reload();return}
  keep(()=>{
  if(d.act==='sheet')S.sheet=true;
  if(d.act==='close')S.sheet=false;
  if(d.act==='done'){S.sheet=false;sync('Easy run marked done (Fri 4 Dec)',false)}
  if(d.act==='rd')S.rdOpen=!S.rdOpen;
- if(d.act==='send'){S.sent=true;const lv=S.dots.map(advice).map(a=>a.c);if(lv.includes('red'))sync('Today\'s run swapped for mobility, Saturday\'s long run shortened to 45 min',false);else if(lv.includes('amb'))sync('Today\'s run shortened to 30 min on a flat route',false)}
+ if(d.act==='send')sendCheckin();
  if(d.act==='redo')S.sent=false;
  if(d.act==='flip'){S.side=S.side==='front'?'back':'front';S.flipped=true;const i=S.dots.findIndex(x=>x.side===S.side);if(i>=0)S.sel=i}
  if(d.act==='rmdot'){S.max=false;S.dots.splice(S.sel,1);S.sel=Math.max(0,S.dots.findIndex(x=>x.side===S.side));if(!S.dots.length)S.sel=0}
@@ -535,10 +598,9 @@ document.addEventListener('click',e=>{
  if(d.fp){const[k,v]=d.fp.split('|');T[S.set.slice(7)].f[k]=v}
  if(d.ft){const f=T[S.set.slice(7)].f;f[d.ft]=f[d.ft]?0:(d.ft==='beard'?f.hair:1)}
  if(d.act==='rmphoto')delete T[S.set.slice(7)].photo;
- if(d.act==='export')C.backup='Backup ready: fitness-backup-2026-12-04.json (14 KB). In the real app it saves to your Files app.';
+ if(d.act==='export'){exportBackup().then(m=>{C.backup=m;C.restored='';keep(()=>{})})}
  if(d.act==='delask')S.del=1;
  if(d.act==='delno')S.del=0;
- if(d.act==='delyes')S.del=2;
  if(d.act==='gsave'){const g=S.gd;if(!g.name.trim()){g.name='New goal'}if(g.main)S.goals.forEach(x=>x.main=0);
   if(S.gi<0)S.goals.push({...g,sub:'New goal · '+T.coach.n+' is building a plan for it',pct:0,st:'New'});else Object.assign(S.goals[S.gi],g);
   S.set='main';S.notice=`Saved "${esc(g.name)}". The plan was rebuilt.`;sync('Plan rebuilt for your goals: 14 future sessions updated',false)}
@@ -559,14 +621,17 @@ document.addEventListener('input',e=>{const el=e.target;
  if(el.dataset.gf&&S.gd)S.gd[el.dataset.gf]=el.value;
  if(el.dataset.mname)T[el.dataset.mname].n=el.value||T[el.dataset.mname].n;
  if(el.dataset.cfg==='hnotes')S.cfg.hnotes=el.value;
- if('until' in el.dataset)S.until=el.value});
+ if('until' in el.dataset)S.until=el.value;
+ save()});
 document.addEventListener('change',e=>{const el=e.target,k=el.dataset.cfg;
  if(k&&k!=='hnotes'&&el.value){S.cfg[k]=el.value;keep(()=>{if(SYNCK[k])sync(`Training hours now ${S.cfg.start}–${S.cfg.end}: 6 future sessions re-planned`,false)})}
  if('until' in el.dataset)sync(`Life mode now runs until ${el.value}: affected sessions updated`);
  if(el.dataset.photo&&el.files[0]){const k=el.dataset.photo,r=new FileReader();r.onload=()=>{T[k].photo=r.result;keep(()=>{})};r.readAsDataURL(el.files[0])}
- if(el.dataset.restore&&el.files[0]){S.cfg.restored='Restored from '+el.files[0].name+'. (Mockup: nothing was really loaded.)';keep(()=>{})}});
+ if(el.dataset.restore&&el.files[0]){const f=el.files[0];f.text().then(t=>{try{apply(JSON.parse(t));loadToday();S.cfg.restored=`Restored from ${f.name}: ${DB.checkins.length} check-ins and your settings.`}catch(_){S.cfg.restored=`${f.name} isn't a Coach backup, so nothing was changed.`}S.cfg.backup='';keep(()=>{})})}});
 document.addEventListener('keydown',e=>{if(e.target.id==='chatin'&&e.key==='Enter'){e.preventDefault();ask(e.target.value)}});
-render();
+load();render();
+// A new day while the app stayed open: start a fresh check-in.
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.sent&&!DB.checkins.some(c=>c.date===today())){loadToday();render()}});
 }
 </script>
 <script>

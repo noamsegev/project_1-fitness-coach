@@ -16,12 +16,24 @@ Share, then "Add to Home Screen", and it opens full screen like a normal app.
 | `sw.js` | Service worker: keeps a copy of the app so it opens fast and works offline. |
 | `assets/` | The body diagram for check-ins, and the app icons. |
 
+## Safety rules
+
+Built into the app (`index.html`, "Safety rules"). No setting can turn them off and the AI can't overrule them.
+
+1. Chest pain: stop training now; call 101 if it is severe.
+2. Pain 7+ out of 10, or sharp and worse when running: no running today.
+3. The same spot hurts on 3 of the last 7 days: rest it and see a physio.
+4. Three or more painful spots on one day: rest day.
+5. Pain 4 to 6, sharp, or worse when running: the plan is eased.
+6. A spot is 2 points worse than last time: the plan is eased.
+
 ## Privacy
 
 The code is public, but personal data and keys (Garmin, Google, AI) are never stored here.
-They stay on the phone, in the browser's own storage.
+They stay on the phone, in the browser's own storage (`localStorage`, key `coach.v1`).
+Settings > Backup saves everything as one file you can keep in Files, and restores it later.
 
 ## Status
 
-Step 1 of 7: the app skeleton with sample data. Real data arrives step by step: check-ins, Garmin, goals and plan,
-Google Calendar, the AI team, and progress charts.
+Step 2 of 7: check-ins are real and saved on the phone, with the safety rules. Still sample data elsewhere.
+Next: Garmin, goals and plan, Google Calendar, the AI team, and progress charts.
