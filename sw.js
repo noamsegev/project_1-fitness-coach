@@ -2,7 +2,7 @@
 // It saves a copy of the app's files so the app opens instantly and works offline.
 // Strategy "network first": when online, always fetch the newest version from
 // GitHub Pages (so updates show up right away); when offline, use the saved copy.
-const CACHE = 'coach-v1';
+const CACHE = 'coach-v2';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'assets/body.jpg',
   'assets/icon-180.png', 'assets/icon-192.png', 'assets/icon-512.png'];
 
