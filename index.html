@@ -64,7 +64,7 @@ body{color:var(--ink);-webkit-tap-highlight-color:transparent}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--scr);border-color:var(--ink)}
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:12px;color:var(--mute)}
 .dot{width:26px;height:26px;border-radius:50%;margin:4px auto 0;display:grid;place-items:center;font-size:12px;font-weight:700}
-.d-done{background:var(--go);color:#fff}.d-plan{border:2px solid var(--acc)}.d-rest{background:var(--busy)}.d-today{background:var(--acc);color:#fff}
+.d-done{background:var(--go);color:#fff}.d-miss{border:2px dashed var(--busy)}.d-plan{border:2px solid var(--acc)}.d-rest{background:var(--busy)}.d-today{background:var(--acc);color:#fff}
 .face{display:inline-block;border-radius:50%;overflow:hidden;flex:none;line-height:0}
 .phases{display:grid;grid-template-columns:4fr 4fr 3fr 1fr;gap:3px;margin:8px 0 6px}
 .phases i{height:10px;border-radius:5px;background:var(--busy)}
@@ -195,11 +195,11 @@ button.sr{cursor:pointer}
 </div>
 <script>
 {
-const S={view:'today',sheet:false,feel:'',rdOpen:false,day:5,energy:2,sore:1,sleep:1,sent:false,mode:0,until:'2026-12-12',
+const S={view:'today',sheet:false,feel:'',rdOpen:false,day:new Date().getDay(),wk:0,sess:0,energy:2,sore:1,sleep:1,sent:false,mode:0,until:'2026-12-12',
  side:'front',flipped:false,dots:[{side:'back',x:415,y:495,pain:3,sharp:false,worse:false}],sel:0,miss:false,
  set:null,gi:-1,gd:null,notice:'',tone:0,units:0,tdays:[1,1,1,1,1,1,1],
  tg:{apple:true,remind:true,debrief:true,sessrem:true,redflag:true,weather:true},
- cfg:{start:'06:00',end:'21:30',maxs:'60 min',gap:'30 min',gconn:true,cals:{Personal:1,Work:1,Family:1,'Holidays in Israel':0},write:'Training',garmin:'6:55',sc:'06:50',inj:['Left calf strain, 2025'],hnotes:'',ramp:'+10% a week',remT:'07:30',sesT:'30 min before',debT:'Saturday 20:00',wk:'Sunday',lang:'English',ai:'Groq (free)',backup:'',restored:''},
+ cfg:{start:'06:00',end:'21:30',maxs:'60 min',gap:'30 min',gconn:false,cals:{Personal:1,Work:1,Family:1,'Holidays in Israel':0},write:'Training',garmin:'6:55',sc:'06:50',inj:['Left calf strain, 2025'],hnotes:'',ramp:'+10% a week',remT:'07:30',sesT:'30 min before',debT:'Saturday 20:00',wk:'Sunday',lang:'English',ai:'Groq (free)',backup:'',restored:''},
  chats:{},chat:null,typing:false,toast:'',mk:null,del:0,
  log:['Today 06:58 · Morning check: no changes needed','Thu 3 Dec · Intervals moved from Wed to Thu 19:30','Sun 29 Nov · This week\'s 6 sessions added'],
  goals:[{name:'Run 10K under 50:00',type:0,target:'49:59 on race day',date:'2027-03-05',main:1,sub:'Estimate now 52:40 · race Fri 5 Mar',pct:62,st:'On pace'},
@@ -216,16 +216,7 @@ const gearPts=[];for(let t=0;t<8;t++){const a=t*Math.PI/4;[[-.27,7.4],[-.15,10],
 const gear=`<svg viewBox="0 0 24 24"><path d="M${gearPts.join('L')}Z"/><circle cx="12" cy="12" r="3.2"/></svg>`;
 const tabs=[['today','Today'],['plan','Plan'],['checkin','Check-in'],['progress','Progress'],['team','Team']];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],dates=[29,30,1,2,3,4,5],TODAY=5;
-/* sample Google Calendar events, mixed Hebrew and English */
-const plan=[
- {s:'Mobility 20 min',t:'18:00',e:'18:20',st:'done',busy:[['08:30','17:00','Work'],['19:00','20:00','שיעור גיטרה']]},
- {s:'Strength A',t:'07:00',e:'07:35',st:'done',busy:[['09:00','17:00','Work'],['17:30','18:30','Dentist']]},
- {s:'Easy run 35 min',t:'18:30',e:'19:10',st:'done',busy:[['09:00','18:00','Work']]},
- {s:'Rest day',t:'',e:'',st:'rest',busy:[['09:00','17:00','Work'],['17:00','19:00','ישיבת צוות'],['20:00','21:30','Dinner with Yoni']]},
- {s:'Intervals 6×400 m',t:'19:30',e:'20:20',st:'done',note:'Moved from Wednesday: your calendar was full until 21:30.',busy:[['09:00','17:30','Work'],['18:00','19:00','ארוחת ערב']]},
- {s:'Easy run 40 min',t:'15:00',e:'15:45',st:'today',busy:[['10:00','11:30','קפה עם רון'],['19:30','22:00','ארוחת שישי אצל ההורים']]},
- {s:'Long run 70 min',t:'07:30',e:'08:45',st:'plan',busy:[['12:00','15:00','ארוחת צהריים משפחתית']]}];
+const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const toH=t=>{const[a,b]=t.split(':').map(Number);return a+b/60};
 
 /* team faces */
@@ -337,30 +328,34 @@ function sync(what,draw=true){S.toast=what;S.log.unshift('Just now · '+what);if
 function drawToast(){$('tst').innerHTML=S.toast&&S.cfg.gconn?`<div class="toast" role="status"><b>Updated in Google Calendar</b>${esc(S.toast)}</div>`:''}
 
 const V={
-today:()=>`${hdr('Good morning, Noam','FRIDAY 4 DECEMBER')}<span class="sample">Sessions and week: sample data for now</span>
+today:()=>{const tp=todayPlan(),w=planWeek(weekStart(today())),hr=new Date().getHours();
+return `${hdr(hr<12?'Good morning, Noam':hr<18?'Good afternoon, Noam':'Good evening, Noam',new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}).toUpperCase())}
 ${readyCard()}
 <div class="st">Today</div>
-<button class="c tap sess" data-act="sheet"><div class="row"><div class="grow"><div class="time">15:00 – 15:45</div><div class="b" style="font-size:18px;margin:2px 0">Easy run, 40 min</div><div class="m">Zone 2 · about 6.5 km · flat route</div><div style="margin-top:8px"><span class="pill">In daylight, before Friday dinner</span></div></div><span class="chev">›</span></div></button>
-<div class="c"><div class="row"><div class="grow"><div class="b">Hips and ankles prehab</div><div class="m">10 min · any time · from Shira, strength</div></div><span class="m">○</span></div></div>
+${tp.adj?`<div class="flag amb" style="margin:0 0 10px">${tp.adj}</div>`:''}${tp.note?`<div class="m" style="margin-bottom:8px">${esc(tp.note)}</div>`:''}
+${tp.list.length?tp.list.map((x,j)=>`<button class="c tap sess" data-sess="${j}"><div class="row"><div class="grow"><div class="b" style="font-size:18px;margin:2px 0">${esc(x.name)}</div><div class="m">${esc(WHY[x.k])}</div>${doneOn(tp.date,x)?'<div style="margin-top:8px"><span class="pill" style="background:var(--gosoft);color:var(--go)">Done ✓</span></div>':''}</div><span class="chev">›</span></div></button>`).join(''):`<div class="c"><div class="b">Rest day</div><div class="m">Recovery is training too.</div></div>`}
 <div class="st">How do you feel?</div>
 <div class="chips">${['Fresh','OK','Tired','Something hurts'].map(f=>`<button class="chip" data-feel="${f}" aria-pressed="${S.feel===f}">${f}</button>`).join('')}</div>
 ${S.feel?`<div class="m" style="margin-top:8px">${S.feel==='Something hurts'?'Opening the pain log…':'Logged. The team will use it for tomorrow.'}</div>`:''}
 <div class="st">This week</div>
-<div class="c"><div class="week">${days.map((d,i)=>{const p=plan[i];const cl=i===TODAY?'d-today':'d-'+p.st;return `<div>${d[0]}<div class="dot ${cl}">${p.st==='done'?'✓':''}</div></div>`}).join('')}</div><div class="m" style="margin-top:10px">Sunday to Saturday. 4 of 6 sessions done. Saturday's long run is the key one.</div></div>
-${msg('coach','Week 3 of base. Keep today truly easy: you should be able to chat the whole way.','')}`,
+<div class="c"><div class="week">${w.days.map(d=>{const t=d.date===today(),has=d.list.length,done=has&&d.list.every(x=>doneOn(d.date,x));const cl=t?'d-today':done?'d-done':has?(d.date<today()?'d-miss':'d-plan'):'d-rest';return `<div>${days[d.i][0]}<div class="dot ${cl}">${done?'✓':''}</div></div>`}).join('')}</div><div class="m" style="margin-top:10px">Sunday to Saturday. ${w.days.filter(d=>d.list.length&&d.list.every(x=>doneOn(d.date,x))).length} of ${w.days.filter(d=>d.list.length).length} training days done.</div></div>`},
 
-plan:()=>{const p=plan[S.day];return `${hdr('Plan')}
-<div class="c"><div class="row"><div class="grow b">Base phase · week 3 of 4</div><span class="m">10K · 5 Mar</span></div>
-<div class="phases"><i class="on"></i><i></i><i></i><i></i></div><div class="row m"><span class="grow">Base</span><span class="grow">Build</span><span style="flex:.8">Peak</span><span>Race</span></div></div>
-<div class="c"><div class="row"><div class="grow b">Ramp guard</div><span class="ok">Safe</span></div>
-<div class="meter"><i style="width:70%"></i><u style="left:77%"></u></div>
-<div class="m">This week 3 h 20, up 7% on last week. Limit is +10% (black line).</div></div>
-<div class="st">Your week <span class="m" style="font-weight:500">29 Nov – 5 Dec</span></div>
-<div class="days">${days.map((d,i)=>`<button data-day="${i}" aria-pressed="${S.day===i}">${d[0]}<br><span style="font-size:11px;opacity:.7">${dates[i]}</span></button>`).join('')}</div>
-<div class="c"><div class="b">${days[S.day]} ${dates[S.day]} · ${esc(p.s)}</div><div class="m">${p.t?`${p.t} – ${p.e}`:'No session. Recovery is training too.'}</div>${p.note?`<div class="flag amb">${esc(p.note)}</div>`:''}</div>
-<div class="gc"><i></i>Google Calendar<i class="w" style="margin-left:8px"></i>Workout · synced 6:55</div>
-<div class="tl">${[7,9,11,13,15,17,19,21].map(h=>`<span class="h" style="top:${(h-6)/16*100}%">${String(h).padStart(2,'0')}:00</span>`).join('')}
-${p.busy.map(b=>blk(b[0],b[1],'busy',b[2])).join('')}${p.t?blk(p.t,p.e,'wo'+(p.st==='done'?' done':''),p.s):''}</div>`},
+plan:()=>{const ws=addDays(weekStart(today()),7*S.wk),w=planWeek(ws),d=w.days[S.day],g=w.goal;
+const phases=['Base','Build','Peak','Race week'],pi=phases.indexOf(w.phase);
+const actual=runMinutes(ws,addDays(ws,6)),last=w.past[0],limit=w.limit;
+const shown=S.wk===0?Math.max(actual,w.vol):w.vol,pct=last?Math.round((shown/last-1)*100):null,over=w.known&&shown>limit;
+return `${hdr('Plan')}
+<div class="c"><div class="row"><div class="grow b">${g?(g.race?`${w.phase}${w.wl>0?` · ${w.wl} week${w.wl>1?'s':''} to race`:''}`:`${esc(g.name)} · no race date`):'General fitness'}</div><span class="m">${g&&g.race?`${g.km} km · ${fmtDate(g.race)}`:''}</span></div>
+${g&&g.race?`<div class="phases">${phases.map((x,i)=>`<i class="${i<=pi?'on':''}"></i>`).join('')}</div><div class="row m"><span class="grow">Base</span><span class="grow">Build</span><span style="flex:.8">Peak</span><span>Race</span></div>`:`<div class="m" style="margin-top:4px">${g?'Add a date to the goal to get phases.':'Add a race goal in settings and the plan builds toward it.'}</div>`}
+${w.easier?'<div class="m" style="margin-top:6px">This is an easier week, so your body can adapt.</div>':''}</div>
+<div class="c"><div class="row"><div class="grow b">Ramp guard</div><span class="${over?'':'ok'}" style="${over?'color:var(--red);font-weight:600':''}">${over?'Too fast':'Safe'}</span></div>
+<div class="meter"><i style="width:${Math.min(100,limit?shown/limit*91:0)}%;${over?'background:var(--red)':''}"></i><u style="left:91%"></u></div>
+<div class="m">${w.known?`${S.wk===0?'This week':'That week'} ${fmtMin(shown)} of running${pct!==null&&S.wk<1?`, ${pct>=0?'up':'down'} ${Math.abs(pct)}% on last week`:''}. Limit is ${fmtMin(limit)} (+${rampPct()}% on your average of the last 3 weeks, black line).${S.wk===0&&actual?` Done so far: ${fmtMin(actual)}.`:''}`:`No running from Garmin yet, so the plan starts gently at ${fmtMin(w.vol)} a week. Load Garmin data and it adjusts.`}</div></div>
+<div class="st row"><span class="grow">${S.wk===0?'This week':S.wk===1?'Next week':'Last week'} <span class="m" style="font-weight:500">${fmtDate(ws)} – ${fmtDate(addDays(ws,6))}</span></span><button class="mini" data-wk="${S.wk===1?-1:1}">${S.wk===1?'‹ Back':S.wk===-1?'This week ›':'Next ›'}</button></div>
+<div class="days">${w.days.map(x=>`<button data-day="${x.i}" aria-pressed="${S.day===x.i}" ${x.date===today()?'style="box-shadow:inset 0 0 0 2px var(--acc)"':''}>${days[x.i][0]}<br><span style="font-size:11px;opacity:.7">${atNoon(x.date).getDate()}</span></button>`).join('')}</div>
+<div class="c"><div class="b">${days[d.i]} ${fmtDate(d.date).split(' ').slice(1).join(' ')}</div>${d.note?`<div class="flag amb">${esc(d.note)}</div>`:''}
+${d.list.length?d.list.map(x=>`<div class="row" style="padding:8px 0;border-top:1px solid var(--line);margin-top:8px"><span class="grow"><b>${esc(x.name)}</b><br><span class="m">${esc(WHY[x.k])}</span></span>${doneOn(d.date,x)?'<span class="ok">✓</span>':''}</div>`).join(''):'<div class="m">No session. Recovery is training too.</div>'}</div>
+<div class="m">Session times come from your Google Calendar in step 5. Until then, train whenever suits you.</div>`},
 
 checkin:()=>{
 if(S.sent){const ds=S.dots,o=overall(ds),c=DB.checkins.find(x=>x.date===today());return `${hdr('Check-in')}<div class="c ready"><div class="b" style="font-size:18px">Saved for today</div><div class="m">${c?`At ${c.time}. `:''}${ENERGY[S.energy]} energy, ${S.sore?SORE[S.sore].toLowerCase():'no'} soreness, slept ${SLEEP[S.sleep].toLowerCase()}.</div></div>
@@ -418,15 +413,13 @@ function painPanel(){const d=S.dots[S.sel];
 <div class="flag ${a.c}" id="fb"><b>${a.h}</b>${a.t}</div>
 <div class="row" style="justify-content:space-between"><button class="lnk" data-act="rmdot">Remove dot</button>${others?`<span class="m">+${others} more</span>`:''}</div>`}
 
-function sheet(){return `<div class="sheetbg" data-act="close"></div><div class="sheet" role="dialog" aria-label="Session details"><div class="grab"></div>
-<div class="m">Today · 15:00 – 15:45</div><div class="lt" style="font-size:26px;margin:2px 0 6px">Easy run, 40 min</div>
-<div class="chips" style="margin-bottom:10px"><span class="pill">Zone 2 · HR 128–142</span><span class="pill">≈ 6.5 km</span></div>
-<ol class="steps"><li><b>10 min</b><span>Warm-up: brisk walk, then very easy jog. Leg swings.</span></li><li><b>25 min</b><span>Easy run. You should be able to talk in full sentences.</span></li><li><b>5 min</b><span>Cool-down walk, calf and hip stretches.</span></li></ol>
-<div class="c" style="margin-top:14px"><div class="b">Why this session</div><div class="m" style="color:var(--ink)">Builds your aerobic base for the 10K. Readiness is green, so it stays as planned.</div></div>
-<div class="c"><div class="b">Why 15:00</div><div class="m" style="color:var(--ink)">Google Calendar is free from 11:30 until Friday dinner at 19:30. Sunset is 16:37, so this keeps you in daylight.</div></div>
-<button class="btn" data-act="done">Mark as done</button>
-<a class="btn sec" style="margin-top:8px" href="https://calendar.google.com/calendar/r/day/2026/12/4" target="_blank" rel="noopener">Move it in Google Calendar</a>
-<div class="m" style="margin-top:8px;text-align:center">Opens Friday 4 Dec. Drag the workout to a new time. The app reads it on the next sync and checks it's still safe.</div></div>`}
+function sheet(){const tp=todayPlan(),x=tp.list[S.sess]||tp.list[0];if(!x)return '';const st=STEPS[x.k](x),dt=atNoon(tp.date),done=doneOn(tp.date,x);
+return `<div class="sheetbg" data-act="close"></div><div class="sheet" role="dialog" aria-label="Session details"><div class="grab"></div>
+<div class="m">Today</div><div class="lt" style="font-size:26px;margin:2px 0 6px">${esc(x.name)}</div>
+<ol class="steps">${st.map(([a,b])=>`<li><b>${a}</b><span>${b}</span></li>`).join('')}</ol>
+<div class="c" style="margin-top:14px"><div class="b">Why this session</div><div class="m" style="color:var(--ink)">${esc(WHY[x.k])}${tp.adj?' '+esc(tp.adj):''}</div></div>
+${done?'<div class="notice">Done. Nice work.</div>':`<button class="btn" data-act="done">Mark as done</button>`}
+<a class="btn sec" style="margin-top:8px" href="https://calendar.google.com/calendar/r/day/${dt.getFullYear()}/${dt.getMonth()+1}/${dt.getDate()}" target="_blank" rel="noopener">Open this day in Google Calendar</a></div>`}
 
 /* settings */
 const sw=(k,l,sub)=>`<div class="sr"><span class="grow">${l}${sub?`<br><span class="m">${sub}</span>`:''}</span><button class="sw" role="switch" data-sw="${k}" aria-checked="${S.tg[k]}" aria-label="${l}"></button></div>`;
@@ -437,7 +430,7 @@ const back=`<button class="back" data-act="setmain">‹ Settings</button>`;
 const CH={maxs:['Longest weekday session',['30 min','45 min','60 min','75 min','90 min'],'Weekend long runs can go past this.'],
 gap:['Gap before and after events',['None','15 min','30 min','45 min','60 min'],'Time to get there, change and shower around your events.'],
 write:['Write workouts to',['Training','Personal','Work'],'A separate "Training" calendar is safest: the app only ever edits events it created.'],
-ramp:['Ramp limit',['+5% a week','+10% a week','+15% a week'],'+10% is the usual safe rule. A higher limit raises the risk of overuse injuries, and Eitan will warn you if you get close.'],
+ramp:['Ramp limit',['+5% a week','+10% a week'],'+10% is the usual safe rule and the most the app allows. Choose +5% if you are coming back from an injury.'],
 sesT:['Reminder before each session',['15 min before','30 min before','60 min before']],
 debT:['Weekly debrief',['Friday 14:00','Saturday 20:00','Sunday 07:00']],
 wk:['Week starts on',['Sunday','Monday'],'All week views, totals and the ramp guard follow this.'],
@@ -454,7 +447,7 @@ if(P==='goal'){const g=S.gd;return `${back}<h2 class="lt">${S.gi<0?'New goal':'E
 <div class="gh">Priority</div><div class="seg s2">${['Main goal','Secondary'].map((t,i)=>`<button data-gmain="${1-i}" aria-pressed="${g.main===1-i}">${t}</button>`).join('')}</div>
 <div class="gf">Only one main goal at a time. The plan is built around it, and secondary goals fit in where they're safe.</div>
 <button class="btn" data-act="gsave">Save goal</button>${S.gi>=0?'<button class="btn del" data-act="gdel">Delete goal</button>':''}
-<div class="gf" style="text-align:center">After a change, ${esc(T.coach.n)} (head coach) rebuilds the plan and updates every future session in Google Calendar.</div>`}
+<div class="gf" style="text-align:center">After a change, the plan rebuilds itself straight away.</div>`}
 if(P.startsWith('ch:')){const k=P.slice(3),[t,opts,f]=CH[k];return `${back}<h2 class="lt">${t}</h2><div class="grp">${opts.map(o=>`<button class="opt" data-pick="${k}|${esc(o)}">${esc(o)}${C[k]===o?'<span class="ck">✓</span>':''}</button>`).join('')}</div>${f?`<div class="gf">${f}</div>`:''}`}
 if(P==='gcal')return `${back}<h2 class="lt">Google Calendar</h2>
 <div class="grp"><div class="sr"><span class="grow">${C.gconn?'Connected':'Not connected'}<br><span class="m">${C.gconn?'Reads your events, writes your workouts':'The planner can\'t see your free time'}</span></span><button class="mini" data-act="gconn">${C.gconn?'Disconnect':'Connect'}</button></div></div>
@@ -521,7 +514,7 @@ const KEY='coach.v1',DB={checkins:[],garmin:{days:{},acts:[]}};
 const ENERGY=['Low','OK','Good','Great'],SORE=['None','Mild','Medium','High'],SLEEP=['Badly','OK','Well'];
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function fmtDate(iso){return new Date(iso+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}
-function snapshot(){return{app:'coach',v:1,saved:new Date().toISOString(),checkins:DB.checkins,garmin:DB.garmin,chats:S.chats,
+function snapshot(){return{app:'coach',v:1,saved:new Date().toISOString(),checkins:DB.checkins,garmin:DB.garmin,done:DB.done||{},chats:S.chats,
  settings:{cfg:{...S.cfg,backup:'',restored:''},tg:S.tg,goals:S.goals,tdays:S.tdays,units:S.units,tone:S.tone,mode:S.mode,until:S.until,
   team:Object.fromEntries(Object.entries(T).map(([k,m])=>[k,{n:m.n,f:m.f,photo:m.photo||null}]))}}}
 function apply(d){
@@ -532,6 +525,8 @@ function apply(d){
  for(const k of ['goals','tdays','units','tone','mode','until'])if(s[k]!==undefined)S[k]=s[k];
  if(s.team)for(const[k,m]of Object.entries(s.team))if(T[k]){if(m.n)T[k].n=m.n;if(m.f)Object.assign(T[k].f,m.f);if(m.photo)T[k].photo=m.photo;else delete T[k].photo}
  if(d.chats)S.chats=d.chats;
+ if(d.done&&typeof d.done==='object')DB.done=d.done;
+ S.cfg.gconn=false; // Google Calendar arrives in step 5
  if(d.garmin&&d.garmin.days)DB.garmin={days:d.garmin.days,acts:Array.isArray(d.garmin.acts)?d.garmin.acts:[]}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(snapshot()))}catch(_){}}
 function load(){try{const r=localStorage.getItem(KEY);if(r)apply(JSON.parse(r))}catch(_){}loadToday()}
@@ -598,6 +593,94 @@ async function pasteGarmin(){
 const latestDay=()=>{const k=Object.keys(DB.garmin.days).sort().pop();return k?DB.garmin.days[k]:null};
 const hm=sec=>`${Math.floor(sec/3600)} h ${String(Math.round(sec%3600/60)).padStart(2,'0')}`;
 
+/* ---------- The plan ----------
+   A rule-based planner. Same inputs, same plan: no AI here, so it can't invent anything unsafe.
+   Inputs: your main goal (race distance and date), training days, longest weekday session,
+   life mode, your real running from Garmin, and today's readiness.
+   Safety, hard-coded:
+   - Ramp guard: a week's running is never planned more than 10% above your average of the last 3 weeks
+     (5% if you choose the stricter setting). Every 4th week is an easier week (80%).
+   - No two hard days in a row: the quality session and the long run always have a day between them.
+   - Amber readiness shortens today's run and makes it easy. Red swaps it for mobility.
+   Weeks run Sunday to Saturday. */
+const DAY=864e5,iso=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+const atNoon=s=>new Date(s+'T12:00');
+function weekStart(dateIso){const d=atNoon(dateIso);return iso(d.getTime()-d.getDay()*DAY)}
+const addDays=(dateIso,n)=>iso(atNoon(dateIso).getTime()+n*DAY);
+const fmtMin=m=>m>=60?`${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')}`:`${m} min`;
+const isRun=a=>/run/i.test(a.type);
+function runMinutes(from,to){return DB.garmin.acts.filter(a=>isRun(a)&&a.start.slice(0,10)>=from&&a.start.slice(0,10)<=to).reduce((t,a)=>t+a.min,0)}
+function mainGoal(){const g=S.goals.find(x=>x.main&&x.type===0)||S.goals.find(x=>x.type===0);if(!g)return null;
+ const t=(g.name+' '+g.target).toLowerCase();let km=10;
+ if(/half/.test(t))km=21.1;else if(/marathon/.test(t))km=42.2;else{const m=t.match(/(\d+(?:\.\d+)?)\s*(k\b|km)/);if(m)km=+m[1]}
+ return{...g,km,race:/^\d{4}-\d{2}-\d{2}$/.test(g.date)?g.date:null}}
+function strengthPerWeek(){const g=S.goals.find(x=>x.type===2||/strength/i.test(x.name));if(!g)return 0;const m=(g.name+' '+g.target).match(/(\d)\s*(x|times|sessions)?/i);return m?Math.min(3,+m[1]):2}
+const rampPct=()=>/5%/.test(S.cfg.ramp)&&!/15%/.test(S.cfg.ramp)?5:10; // hard cap: never more than 10
+const maxWeekday=()=>parseInt(S.cfg.maxs)||60;
+function modeFor(dateIso){return S.mode&&(!S.until||dateIso<=S.until)?S.mode:0}
+
+function planWeek(ws){ // ws = the Sunday the week starts
+ const g=mainGoal(),wl=g&&g.race?Math.floor((atNoon(weekStart(g.race))-atNoon(ws))/DAY/7)+1:null;
+ let phase=!g?'Fitness':!g.race?'Base':wl<1?'Done':wl===1?'Race week':wl<=3?'Peak':wl<=9?'Build':'Base';
+ // volume: from the most you ran in one of the 3 weeks before this one
+ const past=[1,2,3].map(i=>runMinutes(addDays(ws,-7*i),addDays(ws,-7*i+6))),nz=past.filter(v=>v>0);
+ const known=nz.length>0,base=known?Math.round(nz.reduce((a,b)=>a+b,0)/nz.length):90;
+ let vol=Math.round(base*(1+rampPct()/100));
+ const easier=wl!==null?(wl>3&&wl%4===0):(atNoon(ws).getTime()/DAY/7|0)%4===0;
+ if(easier)vol=Math.round(base*.8);
+ if(wl===2)vol=Math.round(base*.75);if(wl===1)vol=Math.round(base*.5);
+ vol=Math.max(60,vol);const limit=Math.round(base*(1+rampPct()/100));
+ // which days
+ const avail=[0,1,2,3,4,5,6].filter(i=>S.tdays[i]);
+ const nRuns=Math.min(avail.length,vol>240?5:vol>150?4:3);
+ const longDay=[6,5,0].find(i=>avail.includes(i))??avail[avail.length-1];
+ const runs=[longDay];
+ while(runs.length<nRuns){let bestD=null,bestGap=-1;
+  for(const d of avail){if(runs.includes(d))continue;const gap=Math.min(...runs.map(r=>Math.min(Math.abs(r-d),7-Math.abs(r-d))));if(gap>bestGap){bestGap=gap;bestD=d}}
+  if(bestD===null)break;runs.push(bestD)}
+ runs.sort((a,b)=>a-b);
+ const hardOK=d=>Math.min(Math.abs(d-longDay),7-Math.abs(d-longDay))>=2;
+ const quality=phase==='Base'||phase==='Fitness'||phase==='Done'||easier?null:(runs.find(d=>d!==longDay&&hardOK(d)&&d>=2&&d<=4)??runs.find(d=>d!==longDay&&hardOK(d))??null);
+ const cap=maxWeekday(),share=runs.length<=3?.4:runs.length===4?.33:.3,longMin=Math.max(20,Math.min(Math.round(vol*share/5)*5,phase==='Race week'?40:150));
+ const others=runs.filter(d=>d!==longDay),each=others.length?Math.max(20,Math.min(cap,longMin-5,Math.round((vol-longMin)/others.length/5)*5)):0;
+ const S2=strengthPerWeek(),sdays=[];
+ for(const d of avail.filter(d=>!runs.includes(d)).concat(others))if(sdays.length<S2&&!sdays.some(x=>Math.abs(x-d)<2))sdays.push(d);
+ const out=[];
+ for(let i=0;i<7;i++){const date=addDays(ws,i),list=[],mode=modeFor(date);
+  if(g&&g.race===date)list.push({k:'race',name:`Race day: ${g.name}`,min:0});
+  else if(runs.includes(i)){
+   if(i===longDay)list.push({k:'long',name:`Long run ${fmtMin(longMin)}`,min:longMin});
+   else if(i===quality)list.push(phase==='Peak'||phase==='Race week'?{k:'tempo',name:`Tempo ${fmtMin(each)}`,min:each}:{k:'intervals',name:`Intervals ${fmtMin(each)}`,min:each});
+   else list.push({k:'easy',name:`Easy run ${fmtMin(each)}`,min:each,strides:phase==='Base'&&i===others[0]})}
+  if(sdays.includes(i))list.push({k:'strength',name:`Strength ${sdays.indexOf(i)?'B':'A'} 30 min`,min:30});
+  // life modes
+  let note='';
+  if(mode===1){list.forEach(x=>{if(x.k!=='race'&&x.k!=='long'&&x.min>25){x.min=25;x.name=x.name.replace(/\d+ h \d+|\d+ min/,'25 min')}});note='Busy week: short sessions, the long run stays.'}
+  if(mode===2){list.splice(0,list.length,...list.filter(x=>x.k!=='race').slice(0,1).map(()=>({k:'travel',name:'Easy run or hotel-room circuit 25 min',min:25})));note='Travel: simple training.'}
+  if(mode===3||mode===4){list.length=0;note=mode===3?'Travel: training paused.':'Sick: training paused. Rest and drink plenty.'}
+  out.push({i,date,list,note})}
+ return{ws,phase,wl,vol,past,known,easier,limit,days:out,goal:g}}
+
+// Today's sessions after readiness. Safety beats the plan.
+function todayPlan(){const w=planWeek(weekStart(today())),d=w.days[new Date().getDay()],r=readiness();
+ if(!r||r.c==='gn')return{...d,adj:''};
+ const list=d.list.map(x=>{if(x.k==='race'||x.k==='strength'&&r.c!=='red')return x;
+  if(r.c==='red')return{k:'mobility',name:'Mobility 20 min',min:20};
+  if(['easy','long','intervals','tempo','travel'].includes(x.k)){const m=Math.max(20,Math.round(x.min*.7/5)*5);return{k:'easy',name:`Easy run ${fmtMin(m)}`,min:m}}return x});
+ return{...d,list,adj:r.c==='red'?'Readiness is red, so today is mobility only.':'Readiness is amber, so today is shorter and easy.'}}
+function doneOn(date,x){if((DB.done||{})[date+':'+x.k])return true;
+ return DB.garmin.acts.some(a=>a.start.slice(0,10)===date&&(x.k==='strength'?/strength/i.test(a.type):x.k==='mobility'?/yoga|mobility|stretch/i.test(a.type):isRun(a)))}
+const STEPS={
+ easy:x=>[['10 min','Warm-up: brisk walk, then very easy jog. Leg swings.'],[`${x.min-15} min`,'Easy running. You should be able to talk in full sentences.'+(x.strides?' Finish with 6×20 s strides, walking back between.':'')],['5 min','Cool-down walk, calf and hip stretches.']],
+ long:x=>[['10 min','Very easy start.'],[`${x.min-15} min`,'Steady and relaxed, same effort all the way. Drink every 20 min if it\'s warm.'],['5 min','Walk, then stretch calves, hamstrings and hips.']],
+ intervals:x=>{const n=Math.max(4,Math.min(8,Math.round((x.min-20)/5)));return[['10 min','Easy jog, then 4 short pick-ups.'],[`${n}×3 min`,`Fast but controlled (about 5K effort), 2 min easy jog between. ${n} rounds.`],['5–10 min','Easy jog and walk.']]},
+ tempo:x=>[['10 min','Easy jog.'],[`${Math.max(10,x.min-20)} min`,'Comfortably hard: race effort, you can say a few words.'],['10 min','Easy jog and walk.']],
+ strength:()=>[['5 min','Warm-up: squats, lunges, arm circles.'],['20 min','3 rounds: split squats, single-leg deadlift, calf raises, side plank, glute bridge.'],['5 min','Stretch.']],
+ mobility:()=>[['20 min','Gentle: cat-cow, hip openers, ankle circles, foam roll. Nothing that hurts.']],
+ travel:()=>[['25 min','Easy run, or 4 rounds of squats, push-ups, lunges and plank in your room.']],
+ race:()=>[['Before','Easy 10 min jog and a few strides. Start slower than you want to.'],['After','Walk 10 min, eat and drink within an hour.']]};
+const WHY={easy:'Builds your aerobic base, the engine for everything else.',long:'The key run of the week: it builds endurance for race day.',intervals:'Raises your speed so race pace feels easier.',tempo:'Practises holding race effort.',strength:'Strong hips and calves protect you from running injuries.',mobility:'Keeps you moving while your body recovers.',travel:'Keeps the habit going without needing anything.',race:'The day you trained for.'};
+
 /* Readiness: a simple, explainable traffic light. Each reason that fires is shown to you.
    Red: HRV status low or poor, sleep score under 45, Body Battery under 25, resting HR 7+ above your
         7-day average, or today's check-in had a pain red flag.
@@ -646,7 +729,7 @@ document.addEventListener('click',e=>{
    if(!inside){S.miss=true;return}
    if(S.dots.length>=5){S.max=true;return}
    S.max=false;S.miss=false;S.dots.push({side:S.side,x:Math.round(pt.x),y:Math.round(pt.y),pain:3,sharp:false,worse:false});S.sel=S.dots.length-1;S.sent=false});return}
- const t=e.target.closest('[data-tab],[data-act],[data-feel],[data-day],[data-seg],[data-tog],[data-mode],[data-sw],[data-goal],[data-gtype],[data-gmain],[data-td],[data-chat],[data-ask],[data-set],[data-pick],[data-cal],[data-fp],[data-ft],[data-rminj]');if(!t)return;const d=t.dataset;
+ const t=e.target.closest('[data-tab],[data-act],[data-wk],[data-sess],[data-feel],[data-day],[data-seg],[data-tog],[data-mode],[data-sw],[data-goal],[data-gtype],[data-gmain],[data-td],[data-chat],[data-ask],[data-set],[data-pick],[data-cal],[data-fp],[data-ft],[data-rminj]');if(!t)return;const d=t.dataset;
  if(d.tab){go(d.tab);return}
  if(d.act==='settings'||d.act==='goals'){go('settings');return}
  if(d.chat){S.chat=d.chat;S.sheet=false;render();setTimeout(()=>{const i=$('chatin');if(i&&matchMedia('(hover:hover)').matches)i.focus()},50);return}
@@ -661,7 +744,7 @@ document.addEventListener('click',e=>{
  keep(()=>{
  if(d.act==='sheet')S.sheet=true;
  if(d.act==='close')S.sheet=false;
- if(d.act==='done'){S.sheet=false;sync('Easy run marked done (Fri 4 Dec)',false)}
+ if(d.act==='done'){const tp=todayPlan(),x=tp.list[S.sess]||tp.list[0];if(x){DB.done=DB.done||{};DB.done[tp.date+':'+x.k]=1}S.sheet=false}
  if(d.act==='rd')S.rdOpen=!S.rdOpen;
  if(d.act==='send')sendCheckin();
  if(d.act==='redo')S.sent=false;
@@ -688,6 +771,8 @@ document.addEventListener('click',e=>{
  if(d.act==='gdel'){const n=S.goals[S.gi].name;S.goals.splice(S.gi,1);S.set='main';S.notice=`Deleted "${esc(n)}".`;sync('Goal removed: 8 future sessions updated',false)}
  if(d.feel)S.feel=d.feel;
  if(d.day)S.day=+d.day;
+ if(d.wk){S.wk=Math.max(-1,Math.min(1,S.wk+(+d.wk)));}
+ if(d.sess!==undefined){S.sess=+d.sess;S.sheet=true}
  if(d.seg)S[d.seg]=+d.i;
  if(d.tog){const x=S.dots[S.sel];if(x)x[d.tog]=!x[d.tog]}
  if(d.mode&&+d.mode!==S.mode){S.mode=+d.mode;sync(MODESYNC[S.mode],false)}
