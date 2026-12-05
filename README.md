@@ -37,6 +37,21 @@ A simple rule-based planner in `index.html` ("The plan"), no AI, so the same inp
 - **Week shape**: long run on Saturday (or the nearest free day), one quality session in Build and Peak with a
   day's gap from the long run, easy runs spread out, strength if you have a strength goal.
 - **Today** is adjusted by readiness: amber makes it shorter and easy, red makes it mobility only.
+- **No two hard days in a row**, checked against what you really did: if yesterday's workout was hard
+  (Garmin's training effect, or 20%+ of it in heart-rate zones 4 and 5), today's intervals or tempo become an easy run.
+
+## Garmin-based checks
+
+These only ever ease training, never add to it. The ramp guard above stays in charge of volume.
+
+- **Readiness light** uses HRV, sleep, Body Battery and resting HR. "Your normal" resting HR is the
+  7 days before today, from the 4 weeks of history the Shortcut loads.
+- **Load balance**: training load in the last 7 days vs your weekly average over 4 weeks, all sports.
+  Above 1.5 turns readiness amber.
+- **Cadence check**: if your latest run's cadence is 5%+ below your normal for that kind of run, readiness
+  turns amber (a drop often means tiredness or protecting a sore spot).
+- **Easy runs that weren't easy** are flagged on Progress, with the time in each heart-rate zone.
+- **Race predictions** come from your VO2 max (Daniels' formula).
 - **Life modes** on the Team tab (busy, travel, sick) reshape the days until the end date.
 
 ## Privacy
@@ -48,6 +63,7 @@ Settings > Backup saves everything as one file you can keep in Files, and restor
 ## Status
 
 Step 4 of 7: a real weekly plan (Sunday to Saturday) built from your main goal, training days and Garmin history,
-with the ramp guard and readiness adjustments. Garmin arrives through a morning Shortcut:
+with the ramp guard and readiness adjustments, plus 4 weeks of Garmin history, heart-rate zones, training load,
+running cadence and VO2 max. Garmin arrives through a morning Shortcut:
 see [docs/garmin-shortcut.md](docs/garmin-shortcut.md).
 Next: Google Calendar (session times), the AI team, and progress charts.
