@@ -381,6 +381,7 @@ ${S.goals.map(g=>`<div class="c goal"><div class="row"><span class="b grow">${es
 <div class="load">${[2.2,2.5,2.4,2.0,2.7,2.9,3.1,3.3].map((h,i)=>`<div class="${i===7?'now':''}"><i style="height:${h/3.6*100}%"></i></div>`).join('')}</div>
 <div class="load" style="height:auto;margin-top:0">${['Oct 11','','','Nov 1','','','','Now'].map(l=>`<span>${l}</span>`).join('')}</div>
 <div class="m" style="margin-top:8px">Week 4 was a planned easier week. That dip is what lets the body adapt.</div></div>
+${loadCard()}${raceCard()}${runsCard()}
 <div class="st">Body trends</div>
 <div class="c"><div class="stats" style="margin:0"><div class="stat"><span class="m">HRV avg</span><b>63 ms</b><span class="m">↑ 3</span></div><div class="stat"><span class="m">Resting HR</span><b>52</b><span class="m">↓ 2</span></div><div class="stat"><span class="m">VO2 max</span><b>47</b><span class="m">↑ 1</span></div></div></div>`,
 
@@ -421,6 +422,29 @@ return `<div class="sheetbg" data-act="close"></div><div class="sheet" role="dia
 ${done?'<div class="notice">Done. Nice work.</div>':`<button class="btn" data-act="done">Mark as done</button>`}
 <a class="btn sec" style="margin-top:8px" href="https://calendar.google.com/calendar/r/day/${dt.getFullYear()}/${dt.getMonth()+1}/${dt.getDate()}" target="_blank" rel="noopener">Open this day in Google Calendar</a></div>`}
 
+/* Progress cards built from Garmin data */
+function loadCard(){const L=loadStats();if(!L)return '';const r=L.ratio,c=r===null?'':r>1.5?'red':r>1.3?'amb':r<.8?'m':'ok';
+ const word=r===null?'':r>1.5?'Too fast':r>1.3?'High':r<.8?'Low':'Safe';
+ return `<div class="st">Load balance</div><div class="c"><div class="row"><div class="grow b">Last 7 days vs your 4-week normal</div>${r!==null?`<span class="${c==='ok'?'ok':''}" style="${c==='red'?'color:var(--red);font-weight:600':c==='amb'?'color:var(--amb);font-weight:600':''}">${word}</span>`:''}</div>
+${r!==null?`<div class="meter"><i style="width:${Math.min(100,r/2*100)}%;${r>1.5?'background:var(--red)':''}"></i><u style="left:65%"></u></div>`:''}
+<div class="m">${r!==null?`Load ${L.acute} this week, normal ${L.chronic} a week, so a ratio of ${r}. 0.8 to 1.3 is the safe range (black line at 1.3). Above 1.5 the app eases today's session. It counts every sport, not just running.`:`Load ${L.acute} in the last 7 days. The comparison needs 3 weeks of workouts from Garmin.`}</div></div>`}
+function raceCard(){const v=vo2Now();if(!v)return '';const g=mainGoal(),old=vo2Ago(28),dist=[['5K',5],['10K',10],['Half marathon',21.0975],['Marathon',42.195]];
+ if(g&&!dist.some(d=>Math.abs(d[1]-g.km)<.2))dist.push([`${g.km} km (your goal)`,g.km]);
+ return `<div class="st">Race predictions</div><div class="c"><div class="row"><div class="grow b">VO2 max ${v.v}</div><span class="m">${old!==null&&old!==v.v?`${v.v>old?'↑':'↓'} ${Math.abs(Math.round((v.v-old)*10)/10)} in 4 weeks`:fmtDate(v.date)}</span></div>
+${dist.map(([n,km])=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--line);margin-top:6px"><span class="grow">${n}${g&&Math.abs(g.km-km)<.2?' <span class="pill">goal</span>':''}</span><b>${clock(raceMin(v.v,km))}</b></div>`).join('')}
+<div class="m" style="margin-top:8px">Estimates from your VO2 max, assuming you've trained for the distance. Long races are usually slower until your long runs are built up.</div></div>`}
+const ZC=['#9fb3c8','#4c9be8','#1fa463','#f5a524','#e5484d'];
+function runsCard(){const runs=DB.garmin.acts.filter(isRun).slice(0,5);if(!runs.length)return '';
+ const cc=cadenceCheck();
+ return `<div class="st">Recent runs</div><div class="c">${runs.map((a,i)=>{const t=zTot(a),h=hardShare(a);
+  const plan=planWeek(weekStart(dOf(a))).days[atNoon(dOf(a)).getDay()].list.find(x=>['easy','long','intervals','tempo'].includes(x.k));
+  const tooHard=plan&&(plan.k==='easy'||plan.k==='long')&&h!==null&&h>=.2;
+  return `<div style="padding:8px 0;${i?'border-top:1px solid var(--line)':''}"><div class="row"><span class="grow b">${fmtDate(dOf(a))} · ${a.km} km · ${fmtMin(a.min)}</span>${isHard(a)?'<span class="pill">hard</span>':'<span class="m">easy</span>'}</div>
+${t?`<div style="display:flex;height:8px;border-radius:4px;overflow:hidden;margin:6px 0" role="img" aria-label="Time in heart-rate zones 1 to 5: ${a.z.map(s=>Math.round(s/60)).join(', ')} minutes">${a.z.map((s,j)=>`<i style="width:${s/t*100}%;background:${ZC[j]}"></i>`).join('')}</div>`:''}
+<div class="m">${[a.hr?`HR ${a.hr}`:'',a.cad?`cadence ${a.cad} spm`:'',a.stride?`stride ${(a.stride/100).toFixed(2)} m`:'',a.gct?`ground contact ${a.gct} ms`:'',a.vr?`vertical ratio ${a.vr}%`:'',a.load!==null&&a.load!==undefined?`load ${Math.round(a.load)}`:''].filter(Boolean).join(' · ')}</div>
+${tooHard?`<div class="flag amb" style="margin:6px 0 0">This was planned as ${plan.k==='long'?'a long easy run':'an easy run'}, but ${Math.round(h*100)}% of it was in zones 4 and 5. Slow down on easy days: that's where most running injuries start.</div>`:''}</div>`}).join('')}
+<div class="m" style="margin-top:6px">Bar: time in heart-rate zones 1 (grey) to 5 (red). spm = steps per minute.${cc?` Your normal cadence on ${isHard(cc.last)?'hard':'easy'} runs is ${cc.avg} spm.`:''}</div></div>`}
+
 /* settings */
 const sw=(k,l,sub)=>`<div class="sr"><span class="grow">${l}${sub?`<br><span class="m">${sub}</span>`:''}</span><button class="sw" role="switch" data-sw="${k}" aria-checked="${S.tg[k]}" aria-label="${l}"></button></div>`;
 const rc=(k,l)=>`<button class="sr" data-set="ch:${k}"><span class="grow">${l}</span><span class="v">${esc(S.cfg[k])}</span><span class="chev">›</span></button>`;
@@ -460,7 +484,7 @@ if(P==='garmin'){const l=latestDay();return `${back}<h2 class="lt">Garmin and da
 <div class="grp"><div class="sr"><span class="grow">Garmin<br><span class="m">${l?`Last data: ${fmtDate(l.date)}, loaded ${new Date(l.synced).toTimeString().slice(0,5)}`:'No data loaded yet'}</span></span><button class="mini" data-act="gpaste">Load now</button></div>${rt('sc','Morning Shortcut runs at')}</div>
 ${S.gmsg?`<div class="notice"${S.gok?'':' style="background:var(--ambsoft)"'}>${esc(S.gmsg)}</div>`:''}
 ${S.gpaste?`<div class="gh">Paste the Shortcut's data</div><div class="grp"><textarea id="gtext" placeholder="Touch and hold here, then Paste"></textarea><button class="sr" data-act="gtext" style="color:var(--acc);font-weight:600">Load pasted data</button></div>`:''}
-<div class="gf">Each morning the Coach Shortcut on your iPhone fetches sleep, HRV, Body Battery and your recent activities from Garmin and copies them. Open the app and tap Load. ${DB.garmin.acts.length?`${DB.garmin.acts.length} activit${DB.garmin.acts.length>1?'ies':'y'} saved.`:''}</div>
+<div class="gf">Each morning the Coach Shortcut on your iPhone fetches the last 4 weeks of sleep, HRV, resting heart rate and Body Battery, your VO2 max, and your recent workouts with heart-rate zones, training load and running cadence, and copies them. Open the app and tap Load. ${DB.garmin.acts.length?`${DB.garmin.acts.length} activit${DB.garmin.acts.length>1?'ies':'y'} saved.`:''}</div>
 <div class="grp" style="margin-top:14px"><a class="sr" style="color:var(--acc);font-weight:600;text-decoration:none" href="https://github.com/noamsegev/project_1-fitness-coach/blob/main/docs/garmin-shortcut.md" target="_blank" rel="noopener">How to set up the Shortcut ›</a></div>`}
 if(P==='inj')return `${back}<h2 class="lt">Injuries and health</h2>
 <div class="gh">Past injuries</div><div class="grp">${C.inj.map((x,i)=>`<div class="sr"><span class="grow">${esc(x)}</span><button class="mini" data-rminj="${i}">Remove</button></div>`).join('')}
@@ -510,7 +534,7 @@ const $=id=>document.getElementById(id);
 /* ---------- Saved data ----------
    Everything is kept in this phone's browser storage (localStorage) under one key.
    Nothing goes to GitHub. Settings > Backup saves it all as one file. */
-const KEY='coach.v1',DB={checkins:[],garmin:{days:{},acts:[]}};
+const KEY='coach.v1',DB={checkins:[],garmin:{days:{},acts:[],vo2:{}}};
 const ENERGY=['Low','OK','Good','Great'],SORE=['None','Mild','Medium','High'],SLEEP=['Badly','OK','Well'];
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function fmtDate(iso){return new Date(iso+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}
@@ -527,7 +551,7 @@ function apply(d){
  if(d.chats)S.chats=d.chats;
  if(d.done&&typeof d.done==='object')DB.done=d.done;
  S.cfg.gconn=false; // Google Calendar arrives in step 5
- if(d.garmin&&d.garmin.days)DB.garmin={days:d.garmin.days,acts:Array.isArray(d.garmin.acts)?d.garmin.acts:[]}}
+ if(d.garmin&&d.garmin.days)DB.garmin={days:d.garmin.days,acts:Array.isArray(d.garmin.acts)?d.garmin.acts:[],vo2:d.garmin.vo2&&typeof d.garmin.vo2==='object'?d.garmin.vo2:{}}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(snapshot()))}catch(_){}}
 function load(){try{const r=localStorage.getItem(KEY);if(r)apply(JSON.parse(r))}catch(_){}loadToday()}
 function loadToday(){const c=DB.checkins.find(x=>x.date===today());
@@ -559,25 +583,63 @@ function deep(o,key,seen=0){ // first value stored under `key` anywhere inside o
  return undefined}
 const num=v=>typeof v==='number'&&isFinite(v)?v:(typeof v==='string'&&v.trim()!==''&&isFinite(+v)?+v:null);
 const first=(...v)=>{for(const x of v){const n=num(x);if(n!==null)return n}return null};
+// Garmin's range answers are lists of days, each with a calendarDate. This finds those days anywhere in an answer.
+function byDate(o,out={},dep=0){
+ if(!o||typeof o!=='object'||dep>6)return out;
+ if(Array.isArray(o)){o.forEach(v=>byDate(v,out,dep+1));return out}
+ const k=typeof o.calendarDate==='string'?o.calendarDate.slice(0,10):'';
+ if(/^\d{4}-\d{2}-\d{2}$/.test(k)){if(!out[k])out[k]=o;return out}
+ for(const v of Object.values(o))byDate(v,out,dep+1);
+ return out}
+function sleepOf(sl){const ov=deep(deep(sl,'sleepScores'),'overall');
+ const stages=['deepSleepSeconds','lightSleepSeconds','remSleepSeconds'].map(k=>num(deep(sl,k))).filter(v=>v!==null);
+ return{sleepScore:first(ov&&ov.value,deep(sl,'sleepScore')),sleepSec:first(deep(sl,'sleepTimeSeconds'),stages.length?stages.reduce((a,b)=>a+b,0):null),
+  deepSec:first(deep(sl,'deepSleepSeconds')),lightSec:first(deep(sl,'lightSleepSeconds')),remSec:first(deep(sl,'remSleepSeconds')),awakeSec:first(deep(sl,'awakeSleepSeconds'))}}
+function hrvOf(hr){const st=deep(hr,'status');
+ return{hrv:first(deep(hr,'lastNightAvg')),hrvWeek:first(deep(hr,'weeklyAvg')),hrvLow:first(deep(hr,'balancedLow')),hrvHigh:first(deep(hr,'balancedUpper')),
+  hrvStatus:typeof st==='string'?st.toUpperCase():null}}
+function sumOf(su){const bbo=deep(su,'bodyBattery');
+ return{bb:first(deep(su,'bodyBatteryAtWakeTime'),deep(bbo,'atWakeTime'),deep(su,'bodyBatteryHighestValue'),deep(bbo,'highestValue'),deep(bbo,'maxValue'),deep(su,'bodyBatteryMostRecentValue')),
+  rhr:first(deep(su,'restingHeartRate'),deep(su,'restingHeartRateValue'),deep(deep(su,'heartRate'),'restingValue')),
+  rhr7:first(deep(su,'lastSevenDaysAvgRestingHeartRate')),
+  stress:first(deep(su,'averageStressLevel'),deep(deep(su,'stress'),'avgLevel')),
+  steps:first(deep(su,'totalSteps'),deep(deep(deep(su,'movement'),'steps'),'value'))}}
+// One reading per day from an answer that may hold one day (old Shortcut) or 4 weeks (new Shortcut).
+function perDay(x,date,fn){const rows=byDate(x),out={};
+ const keys=Object.keys(rows);if(!keys.length){if(x&&typeof x==='object')out[date]=fn(x);return out}
+ for(const k of keys)out[k]=fn(rows[k]);return out}
+// VO2 max for running, newest first. Garmin's maxmet answer keeps running under "generic" and cycling under "cycling".
+function vo2Of(x){const rows=[];
+ (function walk(o,cyc,dep){if(!o||typeof o!=='object'||dep>6)return;if(Array.isArray(o)){o.forEach(v=>walk(v,cyc,dep+1));return}
+  const v=first(o.vo2MaxPreciseValue,o.vo2MaxValue);
+  if(v!==null&&!cyc&&v>15&&v<95){rows.push({date:String(o.calendarDate||'').slice(0,10),v:Math.round(v*10)/10});return}
+  for(const[k,w]of Object.entries(o))walk(w,cyc||/cycl/i.test(k),dep+1)})(x,false,0);
+ return rows.filter(r=>/^\d{4}-\d{2}-\d{2}$/.test(r.date))}
+const r1=v=>v===null?null:Math.round(v*10)/10;
+function actOf(a){const z=[1,2,3,4,5].map(i=>num(a['hrTimeInZone_'+i]));
+ return{id:a.activityId,name:String(a.activityName||'Activity'),
+  start:String(a.startTimeLocal||'').slice(0,16),type:(a.activityType&&a.activityType.typeKey)||'other',
+  min:Math.round((num(a.duration)||0)/60),km:Math.round((num(a.distance)||0)/10)/100,hr:num(a.averageHR),maxhr:num(a.maxHR),
+  // heart-rate zones: seconds in zones 1 to 5
+  z:z.some(v=>v!==null)?z.map(v=>Math.round(v||0)):null,
+  // Garmin's training load (how much the workout cost your body) and training effect
+  load:r1(num(a.activityTrainingLoad)),te:r1(num(a.aerobicTrainingEffect)),ate:r1(num(a.anaerobicTrainingEffect)),
+  tel:typeof a.trainingEffectLabel==='string'?a.trainingEffectLabel.toUpperCase():null,
+  // step data (running dynamics). Cadence is steps per minute, stride in cm, ground contact in ms, bounce in cm.
+  cad:first(a.averageRunningCadenceInStepsPerMinute),cadMax:first(a.maxRunningCadenceInStepsPerMinute),
+  stride:r1(num(a.avgStrideLength)),gct:first(a.avgGroundContactTime)!==null?Math.round(num(a.avgGroundContactTime)):null,
+  vosc:r1(num(a.avgVerticalOscillation)),vr:r1(num(a.avgVerticalRatio)),steps:num(a.steps),
+  vo2:num(a.vO2MaxValue)}}
 function parseGarmin(d){
  if(!d||d.coach!=='garmin')throw new Error('This is not data from the Coach Shortcut.');
- const date=/^\d{4}-\d{2}-\d{2}$/.test(d.date)?d.date:today(),sl=d.sleep,hr=d.hrv,su=d.summary;
- const ov=deep(deep(sl,'sleepScores'),'overall');
- const stages=['deepSleepSeconds','lightSleepSeconds','remSleepSeconds'].map(k=>num(deep(sl,k))).filter(v=>v!==null);
- const day={date,synced:new Date().toISOString(),
-  sleepScore:first(ov&&ov.value,deep(sl,'sleepScore')),
-  sleepSec:first(deep(sl,'sleepTimeSeconds'),stages.length?stages.reduce((a,b)=>a+b,0):null),
-  hrv:first(deep(hr,'lastNightAvg')),hrvWeek:first(deep(hr,'weeklyAvg')),
-  hrvLow:first(deep(hr,'balancedLow')),hrvHigh:first(deep(hr,'balancedUpper')),
-  hrvStatus:typeof deep(hr,'status')==='string'?deep(hr,'status').toUpperCase():null,
-  bb:first(deep(su,'bodyBatteryAtWakeTime'),deep(deep(su,'bodyBattery'),'atWakeTime'),deep(su,'bodyBatteryHighestValue'),deep(deep(su,'bodyBattery'),'highestValue'),deep(su,'bodyBatteryMostRecentValue')),
-  rhr:first(deep(su,'restingHeartRate'),deep(su,'restingHeartRateValue'),deep(sl,'restingHeartRate')),
-  rhr7:first(deep(su,'lastSevenDaysAvgRestingHeartRate'))};
+ const date=/^\d{4}-\d{2}-\d{2}$/.test(d.date)?d.date:today();
+ const parts=[perDay(d.sleep,date,sleepOf),perDay(d.hrv,date,hrvOf),perDay(d.summary,date,sumOf)];
+ const days={};
+ for(const p of parts)for(const[k,v]of Object.entries(p)){if(k>date)continue;days[k]=days[k]||{date:k};
+  for(const[f,x]of Object.entries(v))if(x!==null&&x!==undefined)days[k][f]=x}
  const list=Array.isArray(d.acts)?d.acts:(deep(d.acts,'activityList')||[]);
- const acts=(Array.isArray(list)?list:[]).filter(a=>a&&a.activityId).map(a=>({id:a.activityId,name:String(a.activityName||'Activity'),
-  start:String(a.startTimeLocal||'').slice(0,16),type:(a.activityType&&a.activityType.typeKey)||'other',
-  min:Math.round((num(a.duration)||0)/60),km:Math.round((num(a.distance)||0)/10)/100,hr:num(a.averageHR)}));
- return{day,acts}}
+ const acts=(Array.isArray(list)?list:[]).filter(a=>a&&a.activityId).map(actOf);
+ return{date,days,acts,vo2:vo2Of(d.vo2)}}
 // Turns the Shortcut's text into data, forgiving the usual iPhone hiccups, and explains clearly when it can't.
 function readShortcutText(text){
  let t=String(text||'').trim();
@@ -590,24 +652,71 @@ function readShortcutText(text){
   const near=pos>=0?t.slice(Math.max(0,pos-40),pos+20):t.slice(0,60);
   throw new Error(`The Shortcut's text isn't in the right shape near: ${near.replace(/\s+/g,' ')} … Check the last Text action in the Shortcut matches the guide exactly.`)}}
 function partProblems(d){ // which Garmin answers look like errors
- const bad=[];for(const[k,l]of [['summary','daily summary'],['sleep','sleep'],['hrv','HRV'],['acts','activities']]){const v=d[k];
+ const bad=[];for(const[k,l]of [['summary','daily summary'],['sleep','sleep'],['hrv','HRV'],['acts','activities'],['vo2','VO2 max']]){if(k==='vo2'&&!('vo2'in d))continue;const v=d[k];
   if(v===null||v===undefined||typeof v!=='object'||(!Array.isArray(v)&&(v.error||v.errorMessage||(v.message&&Object.keys(v).length<4))))bad.push(l)}
  return bad}
+const DAYF=['sleepScore','sleepSec','deepSec','lightSec','remSec','awakeSec','stress','hrv','hrvWeek','hrvLow','hrvHigh','hrvStatus','bb','rhr','rhr7','steps'];
 function importGarmin(text){
  const d=readShortcutText(text);
- const{day,acts}=parseGarmin(d);
- DB.garmin.days[day.date]=day;
+ const{date,days,acts,vo2}=parseGarmin(d),now=new Date().toISOString();
+ // keep what we had for a day, and add what's new (a missing reading never wipes a saved one)
+ for(const[k,v]of Object.entries(days)){const o=DB.garmin.days[k]||{date:k};for(const f of DAYF)if(v[f]!==undefined)o[f]=v[f];
+  for(const f of DAYF)if(o[f]===undefined)o[f]=null;o.synced=now;DB.garmin.days[k]=o}
  const ids=new Set(acts.map(a=>a.id));DB.garmin.acts=acts.concat(DB.garmin.acts.filter(a=>!ids.has(a.id))).sort((a,b)=>a.start<b.start?1:-1).slice(0,300);
- const cut=new Date(Date.now()-120*864e5).toISOString().slice(0,10);for(const k of Object.keys(DB.garmin.days))if(k<cut)delete DB.garmin.days[k];
- const n=[day.sleepScore,day.hrv,day.bb,day.rhr].filter(v=>v!==null).length;
- const bad=partProblems(d);
- return `${bad.length?`Garmin didn't answer for: ${bad.join(', ')}. `:''}Garmin data for ${fmtDate(day.date)} loaded: ${n} of 4 readings${acts.length?` and ${acts.length} activit${acts.length>1?'ies':'y'}`:''}.`}
+ DB.garmin.vo2=DB.garmin.vo2||{};for(const r of vo2)DB.garmin.vo2[r.date]=r.v;
+ const cut=new Date(Date.now()-120*864e5).toISOString().slice(0,10);
+ for(const k of Object.keys(DB.garmin.days))if(k<cut)delete DB.garmin.days[k];
+ for(const k of Object.keys(DB.garmin.vo2))if(k<cut)delete DB.garmin.vo2[k];
+ const day=DB.garmin.days[date]||{},n=['sleepScore','hrv','bb','rhr'].filter(f=>day[f]!==null&&day[f]!==undefined).length;
+ const hist=Object.keys(days).filter(k=>k<date).length,bad=partProblems(d),v=vo2Now();
+ return `${bad.length?`Garmin didn't answer for: ${bad.join(', ')}. `:''}Garmin data for ${fmtDate(date)} loaded: ${n} of 4 readings${hist?`, plus ${hist} earlier day${hist>1?'s':''}`:''}${acts.length?` and ${acts.length} activit${acts.length>1?'ies':'y'}`:''}${v?`. VO2 max ${v.v}`:''}.`}
 async function pasteGarmin(){
  try{if(!navigator.clipboard||!navigator.clipboard.readText)throw new Error('no clipboard');const t=await navigator.clipboard.readText();S.gmsg=importGarmin(t);S.gok=true}
  catch(e){S.gok=false;S.gmsg=e.message==='no clipboard'||e.name==='NotAllowedError'?'The app couldn\'t read the clipboard. Paste the data into the box below instead.':e.message;S.gpaste=true}
  keep(()=>{})}
 const latestDay=()=>{const k=Object.keys(DB.garmin.days).sort().pop();return k?DB.garmin.days[k]:null};
 const hm=sec=>`${Math.floor(sec/3600)} h ${String(Math.round(sec%3600/60)).padStart(2,'0')}`;
+
+/* ---------- What the app works out from Garmin's numbers ----------
+   All simple, explainable rules. None of them can make the plan harder: they only ever ease it. */
+const dOf=a=>a.start.slice(0,10);
+// VO2 max: Garmin's daily value, or the one saved with your latest run
+function vo2Now(){const v=DB.garmin.vo2||{},k=Object.keys(v).sort().pop();
+ if(k)return{v:v[k],date:k};const a=DB.garmin.acts.find(a=>isRun(a)&&a.vo2);return a?{v:a.vo2,date:dOf(a)}:null}
+function vo2Ago(days){const v=DB.garmin.vo2||{},cut=addDays(today(),-days),k=Object.keys(v).filter(x=>x<=cut).sort().pop();return k?v[k]:null}
+// Your normal resting HR: the average of the 7 days before, once at least 3 of them are saved. Else Garmin's own 7-day average.
+function rhrBase(date){const vals=[];for(let i=1;i<=7;i++){const d=DB.garmin.days[addDays(date,-i)];if(d&&d.rhr)vals.push(d.rhr)}
+ if(vals.length>=3)return Math.round(vals.reduce((a,b)=>a+b,0)/vals.length);const g=DB.garmin.days[date];return g?g.rhr7:null}
+function avgOver(f,from,to){const v=Object.values(DB.garmin.days).filter(d=>d.date>=from&&d.date<=to&&d[f]!==null&&d[f]!==undefined).map(d=>d[f]);
+ return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
+// Training load of one workout: Garmin's own number. If a watch didn't give one, an estimate from heart-rate zones.
+function actLoad(a){if(a.load!==null&&a.load!==undefined)return a.load;
+ if(a.z)return a.z.reduce((t,s,i)=>t+s/60*(i+1),0);return a.min*1.5}
+const zTot=a=>a.z?a.z.reduce((t,v)=>t+v,0):0;
+const hardShare=a=>{const t=zTot(a);return t>=300?(a.z[3]+a.z[4])/t:null};
+// A hard workout: Garmin calls it tempo or harder, or 20%+ of it was in heart-rate zones 4 and 5.
+function isHard(a){if(a.tel&&a.tel!=='NO_ANAEROBIC_BENEFIT')return /TEMPO|THRESHOLD|VO2|ANAEROBIC|SPEED|SPRINT/.test(a.tel);
+ const h=hardShare(a);if(h!==null)return h>=.2;return a.te!==null&&a.te!==undefined&&a.te>=3.5}
+/* Load balance (acute vs chronic): your load in the last 7 days compared with your weekly average over the last 4 weeks.
+   0.8 to 1.3 is the usual safe range. Above 1.5, injuries become much more likely, so readiness turns amber.
+   It counts every sport, unlike the ramp guard, which counts running only. Needs 3 weeks of workouts. */
+function loadStats(date=today()){const acts=DB.garmin.acts;if(!acts.length)return null;
+ const sum=(f,t)=>acts.filter(a=>dOf(a)>=f&&dOf(a)<=t).reduce((x,a)=>x+actLoad(a),0);
+ const oldest=dOf(acts[acts.length-1]),acute=sum(addDays(date,-6),date),chronic=sum(addDays(date,-27),date)/4;
+ const enough=oldest<=addDays(date,-21)&&chronic>0;
+ return{acute:Math.round(acute),chronic:Math.round(chronic),ratio:enough?Math.round(acute/chronic*100)/100:null}}
+/* Cadence check: running form changes when you're tired or protecting a sore spot. We compare your latest run's
+   cadence with your normal over the last 4 weeks, for runs of the same kind (easy with easy, hard with hard). */
+function cadenceCheck(){const runs=DB.garmin.acts.filter(a=>isRun(a)&&a.cad);if(!runs.length)return null;
+ const last=runs[0];if(dOf(last)<addDays(today(),-3))return null;
+ const base=runs.slice(1).filter(a=>dOf(a)>=addDays(dOf(last),-28)&&isHard(a)===isHard(last));if(base.length<3)return null;
+ const avg=base.reduce((t,a)=>t+a.cad,0)/base.length;return{last,avg:Math.round(avg),drop:Math.round(avg-last.cad),pct:(avg-last.cad)/avg}}
+/* Race predictions from VO2 max (Jack Daniels' running formula). They assume you've trained for the distance,
+   so treat long-race times as a best case until your long runs are built up. */
+function raceMin(vo2,km){const d=km*1000;let lo=d/1000*2,hi=d/1000*15;
+ for(let i=0;i<60;i++){const t=(lo+hi)/2,v=d/t,need=(-4.6+.182258*v+.000104*v*v)/(.8+.1894393*Math.exp(-.012778*t)+.2989558*Math.exp(-.1932605*t));if(need>vo2)lo=t;else hi=t}
+ return(lo+hi)/2}
+const clock=m=>{const s=Math.round(m*60),h=Math.floor(s/3600),mm=Math.floor(s%3600/60),ss=s%60;return h?`${h}:${String(mm).padStart(2,'0')}:${String(ss).padStart(2,'0')}`:`${mm}:${String(ss).padStart(2,'0')}`};
 
 /* ---------- The plan ----------
    A rule-based planner. Same inputs, same plan: no AI here, so it can't invent anything unsafe.
@@ -678,8 +787,12 @@ function planWeek(ws){ // ws = the Sunday the week starts
  return{ws,phase,wl,vol,past,known,easier,limit,days:out,goal:g}}
 
 // Today's sessions after readiness. Safety beats the plan.
-function todayPlan(){const w=planWeek(weekStart(today())),d=w.days[new Date().getDay()],r=readiness();
- if(!r||r.c==='gn')return{...d,adj:''};
+function todayPlan(){const w=planWeek(weekStart(today())),d0=w.days[new Date().getDay()],r=readiness();
+ // No two hard days in a row, checked against what you really did yesterday (heart-rate zones / training effect)
+ const y=DB.garmin.acts.find(a=>dOf(a)===addDays(today(),-1)&&isHard(a));let d=d0,yAdj='';
+ if(y&&d0.list.some(x=>x.k==='intervals'||x.k==='tempo')){d={...d0,list:d0.list.map(x=>x.k==='intervals'||x.k==='tempo'?{k:'easy',name:`Easy run ${fmtMin(x.min)}`,min:x.min}:x)};
+  yAdj=`Yesterday's ${y.name} was a hard session, so today's quality run is easy instead. Two hard days in a row is a common injury cause.`}
+ if(!r||r.c==='gn')return{...d,adj:yAdj};
  const list=d.list.map(x=>{if(x.k==='race'||x.k==='strength'&&r.c!=='red')return x;
   if(r.c==='red')return{k:'mobility',name:'Mobility 20 min',min:20};
   if(['easy','long','intervals','tempo','travel'].includes(x.k)){const m=Math.max(20,Math.round(x.min*.7/5)*5);return{k:'easy',name:`Easy run ${fmtMin(m)}`,min:m}}return x});
@@ -701,7 +814,9 @@ const WHY={easy:'Builds your aerobic base, the engine for everything else.',long
    Red: HRV status low or poor, sleep score under 45, Body Battery under 25, resting HR 7+ above your
         7-day average, or today's check-in had a pain red flag.
    Amber: HRV unbalanced, sleep score under 60, under 6 h sleep, Body Battery under 50,
-        resting HR 4+ above average, or low energy after a bad night (check-in). */
+        resting HR 4+ above average, low energy after a bad night (check-in), load balance above 1.5,
+        or your last run's cadence 5%+ below your normal for that kind of run.
+   "Your average" for resting HR is the 7 days before today, from the history the Shortcut loads. */
 function readiness(){const g=DB.garmin.days[today()]||null,c=DB.checkins.find(x=>x.date===today());
  const red=[],amb=[];
  if(g){
@@ -709,20 +824,23 @@ function readiness(){const g=DB.garmin.days[today()]||null,c=DB.checkins.find(x=
   if(g.sleepScore!==null){if(g.sleepScore<45)red.push('poor sleep score');else if(g.sleepScore<60)amb.push('fair sleep score')}
   if(g.sleepSec!==null&&g.sleepSec<6*3600&&!(g.sleepScore!==null&&g.sleepScore<60))amb.push('under 6 hours of sleep');
   if(g.bb!==null){if(g.bb<25)red.push('Body Battery is very low');else if(g.bb<50)amb.push('Body Battery is low')}
-  if(g.rhr!==null&&g.rhr7!==null){if(g.rhr-g.rhr7>=7)red.push('resting heart rate is well above normal');else if(g.rhr-g.rhr7>=4)amb.push('resting heart rate is up')}}
+  const rb=rhrBase(today());
+  if(g.rhr!==null&&rb!==null){if(g.rhr-rb>=7)red.push('resting heart rate is well above normal');else if(g.rhr-rb>=4)amb.push('resting heart rate is up')}}
+ const L=loadStats();if(L&&L.ratio!==null&&L.ratio>1.5)amb.push(`your training load jumped to ${L.ratio}× your 4-week normal`);
+ const cc=cadenceCheck();if(cc&&cc.pct>=.05)amb.push(`your cadence on ${fmtDate(dOf(cc.last)).split(' ')[0]}'s run was ${cc.drop} steps a minute below your normal (often tiredness, or protecting a sore spot)`);
  if(c&&c.level==='red')red.push('your check-in has a pain red flag');
  else if(c&&c.energy===0&&c.sleep===0)amb.push('low energy after a bad night');
- if(!g&&!c)return null;
+ if(!g&&!c&&!amb.length)return null;
  const why=a=>a.join(', ').replace(/^./,x=>x.toUpperCase())+'.';
  if(red.length)return{c:'red',light:'REST',h:'Rest or recover',t:why(red)+' Today is for easy movement only.',g};
  if(amb.length)return{c:'amb',light:'EASY',h:'Take it easy',t:why(amb)+' Keep today\'s session short and easy.',g};
- return{c:'gn',light:'GO',h:'Ready to train',t:g?'Sleep, HRV and Body Battery look normal. Train as planned.':'Your check-in looks good. Train as planned.',g}}
+ return{c:'gn',light:'GO',h:'Ready to train',t:g?'Sleep, HRV, Body Battery and training load look normal. Train as planned.':'Your check-in looks good. Train as planned.',g}}
 function readyCard(){const r=readiness(),last=latestDay();
  if(!r)return `<div class="c rdcard none"><div class="rd"><div class="light">?</div><div><div class="b" style="font-size:18px">No data yet today</div><div class="m">${last?`Last Garmin data: ${fmtDate(last.date)}. `:''}Run the Coach Shortcut, then load it here. Or do a check-in.</div></div></div>
 <button class="btn" data-act="gpaste" style="margin-top:12px">Load Garmin data</button>${S.gmsg&&!S.gok?`<div class="flag amb">${esc(S.gmsg)}</div>`:''}</div>`;
  const g=r.g,st=(l,v,sub)=>`<div class="stat"><span class="m">${l}</span><b>${v}</b><span class="m">${sub}</span></div>`;
  return `<button class="c tap rdcard ${r.c}" data-act="rd"><div class="rd"><div class="light">${r.light}</div><div><div class="b" style="font-size:18px">${r.h}</div><div class="m">${esc(r.t)}</div></div></div>
-${S.rdOpen&&g?`<div class="stats">${st('HRV',g.hrv!==null?g.hrv+' ms':'–',g.hrvStatus?g.hrvStatus.toLowerCase():(g.hrvWeek?'7-day '+g.hrvWeek:''))}${st('Sleep',g.sleepSec!==null?hm(g.sleepSec):'–',g.sleepScore!==null?'score '+g.sleepScore:'')}${st('Body Battery',g.bb!==null?g.bb:'–',g.bb===null?'':g.bb>=75?'high':g.bb>=50?'OK':'low')}</div><div class="m" style="margin-top:8px">${g.rhr!==null?`Resting HR ${g.rhr}${g.rhr7!==null?`, 7-day average ${g.rhr7}`:''}. `:''}Loaded from Garmin at ${new Date(g.synced).toTimeString().slice(0,5)}.</div>`:`<div class="m" style="margin-top:8px">${g?'Tap for the numbers':'Garmin data not loaded yet today.'}</div>`}</button>
+${S.rdOpen&&g?`<div class="stats">${st('HRV',g.hrv!==null?g.hrv+' ms':'–',g.hrvStatus?g.hrvStatus.toLowerCase():(g.hrvWeek?'7-day '+g.hrvWeek:''))}${st('Sleep',g.sleepSec!==null?hm(g.sleepSec):'–',g.sleepScore!==null?'score '+g.sleepScore:'')}${st('Body Battery',g.bb!==null?g.bb:'–',g.bb===null?'':g.bb>=75?'high':g.bb>=50?'OK':'low')}</div><div class="m" style="margin-top:8px">${g.rhr!==null?`Resting HR ${g.rhr}${rhrBase(today())!==null?`, your normal ${rhrBase(today())}`:''}. `:''}${(L=>L&&L.ratio!==null?`Load balance ${L.ratio} (safe range 0.8 to 1.3). `:'')(loadStats())}Loaded from Garmin at ${new Date(g.synced).toTimeString().slice(0,5)}.</div>`:`<div class="m" style="margin-top:8px">${g?'Tap for the numbers':'Garmin data not loaded yet today.'}</div>`}</button>
 ${!g?`<button class="btn sec" data-act="gpaste" style="margin-top:0">Load Garmin data</button>`:''}${S.gmsg&&S.view==='today'?`<div class="flag ${S.gok?'gn':'amb'}" style="margin-bottom:10px">${esc(S.gmsg)}</div>`:''}`}
 
 function render(){
