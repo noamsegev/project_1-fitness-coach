@@ -183,6 +183,22 @@ button.sr{cursor:pointer}
 .conf{background:var(--redsoft);border-radius:12px;padding:12px 14px;margin-top:10px;font-size:14px}
 .filelbl{display:block;text-align:center;cursor:pointer}
 .filelbl input{position:absolute;width:1px;height:1px;opacity:0}
+/* body trends */
+:root{--hrv:#2f7fe8;--rhr:#d6336c;--deep:#3d3aa8;--rem:#8b7cf6;--lite:light-dark(#b9cdfb,#3f5fa8);--awake:#f0a37c;--bb:#14a3b8;--vo2:#1fa463;--cad:#c9741a}
+.tc .ttop{display:flex;align-items:center;gap:8px}.tc .ttop i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:7px;vertical-align:1px}
+.tbig{font-size:28px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.15;margin-top:4px}.tbig small{font-size:15px;font-weight:600;color:var(--mute);margin-left:3px}
+.tch2{font-size:13px;font-weight:600;letter-spacing:0;white-space:nowrap}.up{color:var(--go)}.dn{color:var(--red)}.fl{color:var(--mute)}
+.tch{display:block;width:100%;height:auto;margin-top:8px;overflow:visible}.tch text,.dial text{font:10px -apple-system,system-ui,sans-serif;fill:var(--mute)}.tch text.ink{fill:var(--ink);font-weight:600}.tch text.warn{fill:var(--amb);font-weight:600}.tch text.warn2{fill:var(--red)}.tch .gl{stroke:var(--line)}
+.tsay{font-size:13.5px;margin-top:8px}.tmt{padding:14px 0}
+.tip{margin-top:4px;font-size:13px}.tip summary{cursor:pointer;color:var(--acc);font-weight:600;list-style:none;padding:6px 0}.tip summary::-webkit-details-marker{display:none}.tip p{margin:2px 0 0;color:var(--mute)}
+.trs{display:inline-flex;gap:2px}.trs button{border:0;background:none;color:var(--mute);font:600 12px/1 inherit;font-family:inherit;padding:6px 6px;border-radius:7px;cursor:pointer}.trs button[aria-pressed=true]{background:var(--busy);color:var(--ink)}
+.tleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute);margin-top:6px}.tleg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}
+.glance{display:grid;gap:8px;margin-top:8px}.glance div{display:grid;grid-template-columns:100px minmax(0,1fr);gap:8px;font-size:14px}.glance b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.zbar{display:flex;height:20px;border-radius:7px;overflow:hidden;margin-top:10px}.zbar i{display:block}.zleg{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:5px}
+.dialw{display:grid;grid-template-columns:140px minmax(0,1fr);gap:12px;align-items:center;margin:6px 0}.dial{width:140px;display:block}
+.heat{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px;margin-top:10px}.hdl{display:grid;grid-template-rows:repeat(7,1fr);gap:3px;font-size:10px;color:var(--mute)}
+.hgr{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px}.hgr i,.tleg i.h,.tleg i.e,.tleg i.r,.tleg i.x{aspect-ratio:1;border-radius:3px;background:var(--busy)}
+.hgr i.h,.tleg i.h{background:var(--acc)}.hgr i.e,.tleg i.e{background:color-mix(in srgb,var(--acc) 40%,var(--card))}.hgr i.r,.tleg i.r{background:color-mix(in srgb,var(--go) 45%,var(--card))}.hgr i.x,.tleg i.x{background:var(--busy)}.hgr i.f{background:none;outline:1px dashed var(--line);outline-offset:-1px}
 </style>
 </head>
 <body>
@@ -376,14 +392,9 @@ return `${hdr('Check-in')}<div class="m" style="margin-top:-8px">Takes about 30 
 progress:()=>`${hdr('Progress')}
 ${S.goals.map(g=>`<div class="c goal"><div class="row"><span class="b grow">${esc(g.name)}</span><span class="${g.pct?'ok':'m'}">${esc(g.st)}</span></div><div class="bar"><i style="width:${g.pct}%"></i></div><div class="m">${esc(g.sub)}</div></div>`).join('')}
 <button class="lnk" data-act="goals">Edit or add goals in settings ›</button>
-<div class="st">Training load</div>
-<div class="c"><div class="m">Hours per week (Sunday to Saturday), last 8 weeks</div>
-<div class="load">${[2.2,2.5,2.4,2.0,2.7,2.9,3.1,3.3].map((h,i)=>`<div class="${i===7?'now':''}"><i style="height:${h/3.6*100}%"></i></div>`).join('')}</div>
-<div class="load" style="height:auto;margin-top:0">${['Oct 11','','','Nov 1','','','','Now'].map(l=>`<span>${l}</span>`).join('')}</div>
-<div class="m" style="margin-top:8px">Week 4 was a planned easier week. That dip is what lets the body adapt.</div></div>
+${volCard(trendSrc())}
 ${loadCard()}${raceCard()}${runsCard()}
-<div class="st">Body trends</div>
-<div class="c"><div class="stats" style="margin:0"><div class="stat"><span class="m">HRV avg</span><b>63 ms</b><span class="m">↑ 3</span></div><div class="stat"><span class="m">Resting HR</span><b>52</b><span class="m">↓ 2</span></div><div class="stat"><span class="m">VO2 max</span><b>47</b><span class="m">↑ 1</span></div></div></div>`,
+${trendsView()}`,
 
 team:()=>{const modes=[['Normal','Plan runs as written.'],['Busy week','Sessions shrink to 20–30 min. The key run stays.'],['Travel: simple training','Short runs and hotel-room strength with no equipment.'],['Travel: no training','Training paused. You get an easy restart plan when you\'re back.'],['Sick','Training paused. Easy return over 3 to 5 days once you feel better.']];
 return `${hdr('Team')}
@@ -422,11 +433,165 @@ return `<div class="sheetbg" data-act="close"></div><div class="sheet" role="dia
 ${done?'<div class="notice">Done. Nice work.</div>':`<button class="btn" data-act="done">Mark as done</button>`}
 <a class="btn sec" style="margin-top:8px" href="https://calendar.google.com/calendar/r/day/${dt.getFullYear()}/${dt.getMonth()+1}/${dt.getDate()}" target="_blank" rel="noopener">Open this day in Google Calendar</a></div>`}
 
+/* ---------- Body trends ----------
+   Long-range charts built from the Garmin history saved on this phone (the app keeps up to 120 days).
+   Until the first Garmin load they show sample data, clearly labelled, so you can see what's coming.
+   Charts are plain SVG drawn on a 320-wide canvas that scales to the screen width. */
+let demoCache=null;
+function trendSrc(){
+ if(Object.keys(DB.garmin.days).length)return{demo:false,days:DB.garmin.days,acts:DB.garmin.acts,vo2:DB.garmin.vo2||{}};
+ return demoCache||(demoCache=demoData())}
+function demoData(){let s=7;const r=()=>(s=s*16807%2147483647)/2147483647,days={},acts=[],vo2={};
+ for(let i=119;i>=0;i--){const date=addDays(today(),-i),f=1-i/120,wd=atNoon(date).getDay();
+  const deep=4600+r()*2600,rem=5200+r()*2000,light=12500+r()*3800;
+  days[date]={date,hrv:Math.round(56+8*f+(r()-.5)*13),hrvLow:54,hrvHigh:72,rhr:Math.round(54-2.5*f+(r()-.5)*3),
+   deepSec:Math.round(deep),remSec:Math.round(rem),lightSec:Math.round(light),awakeSec:Math.round(500+r()*1300),
+   sleepSec:Math.round(deep+rem+light),sleepScore:Math.round(60+r()*30),bb:Math.round(Math.min(100,50+20*f+(r()-.5)*36))};
+  if(wd===6)vo2[date]=Math.round((45+2*f+(r()-.5)*.6)*10)/10;
+  if([0,2,4,6].includes(wd)&&r()>.12){const hard=wd===2,long=wd===6,min=Math.round((long?70:hard?45:38)*(.8+.3*f)),km=Math.round(min/(hard?5.2:6.1)*100)/100;
+   const zp=hard?[.1,.35,.2,.25,.1]:[.25,.62,.1,.03,0];
+   acts.push({id:'demo'+i,name:long?'Long run':hard?'Intervals':'Easy run',start:date+'T07:00',type:'running',min,km,hr:hard?162:142,
+    z:zp.map(p=>Math.round(p*min*60)),cad:Math.round(163+5*f+(r()-.5)*5+(hard?4:0)),tel:hard?'VO2MAX':'AEROBIC_BASE',load:Math.round(min*(hard?2.6:1.6))})}}
+ acts.sort((a,b)=>a.start<b.start?1:-1);return{demo:true,days,acts,vo2}}
+
+const mean=a=>{const v=a.filter(x=>x!==null&&x!==undefined);return v.length?v.reduce((p,c)=>p+c,0)/v.length:null};
+const lastDays=(src,n,end=today())=>Array.from({length:n},(_,i)=>{const k=addDays(end,i-n+1);return src.days[k]||{date:k}});
+const shortDate=k=>atNoon(k).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+const sgn=(v,d=0)=>`${v>0?'↑':v<0?'↓':''} ${Math.abs(+v.toFixed(d))}`;
+const tip=(q,a)=>`<details class="tip"><summary>What is this?</summary><p>${a}</p></details>`;
+
+// A line (or bar) chart. pts = [{date,v}] oldest first, v may be null for a missing day.
+function tChart(pts,o){const W=320,H=o.h||110,pl=24,pb=16,vals=pts.map(p=>p.v).filter(v=>v!==null&&v!==undefined);
+ if(vals.length<2)return `<div class="m tmt">Not enough data yet. Each morning's Garmin load adds a day.</div>`;
+ const ext=vals.concat(o.band||[]),pad=(Math.max(...ext)-Math.min(...ext))*.15||2;
+ let lo=o.lo??Math.floor(Math.min(...ext)-pad),hi=o.hi??Math.ceil(Math.max(...ext)+pad);
+ const x=i=>pl+(W-pl-6)*(pts.length===1?0:i/(pts.length-1)),y=v=>H-pb-(v-lo)/(hi-lo)*(H-pb-6);
+ const step=o.step||[1,2,5,10,20,25,50,100].find(s=>s>=(hi-lo)/4)||100;let g='';
+ for(let t=Math.ceil(lo/step)*step;t<=hi;t+=step)g+=`<line x1="${pl}" x2="${W}" y1="${y(t)}" y2="${y(t)}" class="gl"/><text x="0" y="${y(t)+4}">${t}</text>`;
+ if(o.band)g+=`<rect x="${pl}" width="${W-pl}" y="${y(o.band[1])}" height="${y(o.band[0])-y(o.band[1])}" rx="4" style="fill:${o.col};opacity:.14"/>`;
+ if(o.avg){const a=mean(vals);g+=`<line x1="${pl}" x2="${W}" y1="${y(a)}" y2="${y(a)}" stroke="${o.col}" stroke-dasharray="4 4" opacity=".7"/>`}
+ if(o.bars){const bw=Math.max(2,(W-pl)/pts.length*.62);
+  pts.forEach((p,i)=>{if(p.v===null||p.v===undefined)return;g+=`<rect x="${x(i)-bw/2}" y="${y(p.v)}" width="${bw}" height="${H-pb-y(p.v)}" rx="${Math.min(3,bw/2)}" fill="${o.warn&&p.v<o.warn?'var(--amb)':o.col}"/>`})}
+ else{let dpath='',pen=false;pts.forEach((p,i)=>{if(p.v===null||p.v===undefined){pen=false;return}dpath+=`${pen?'L':'M'}${x(i).toFixed(1)} ${y(p.v).toFixed(1)}`;pen=true});
+  g+=`<path d="${dpath}" fill="none" stroke="${o.col}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  if(o.dots)pts.forEach((p,i)=>{if(p.v!==null&&p.v!==undefined)g+=`<circle cx="${x(i)}" cy="${y(p.v)}" r="2.6" fill="${o.col}"/>`});
+  if(o.band)pts.forEach((p,i)=>{if(p.v!==null&&p.v!==undefined&&p.v<o.band[0])g+=`<circle cx="${x(i)}" cy="${y(p.v)}" r="3.5" fill="var(--amb)"/>`});
+  const li=pts.map(p=>p.v).findLastIndex(v=>v!==null&&v!==undefined);g+=`<circle cx="${x(li)}" cy="${y(pts[li].v)}" r="4.5" fill="${o.col}" stroke="var(--card)" stroke-width="2"/>`}
+ g+=`<text x="${pl}" y="${H-2}">${shortDate(pts[0].date)}</text><text x="${W}" y="${H-2}" text-anchor="end">${o.endLbl||'Today'}</text>`;
+ return `<svg class="tch" viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.label}">${g}</svg>`}
+const head=(big,unit,ch,cls='fl')=>`<div class="tbig">${big}${unit?`<small>${unit}</small>`:''}${ch?` <span class="tch2 ${cls}">${ch}</span>`:''}</div>`;
+const card=(title,col,right,body)=>`<div class="c tc"><div class="ttop"><span class="b grow">${col?`<i style="background:${col}"></i>`:''}${title}</span>${right?`<span class="m">${right}</span>`:''}</div>${body}</div>`;
+
+// Load ratio (last 7 days vs your 4-week weekly average), the same sum loadStats() uses, run on any data source
+function ratioOf(src){const a=src.acts;if(!a.length)return null;const d=today(),sum=(f,t)=>a.filter(x=>dOf(x)>=f&&dOf(x)<=t).reduce((s,x)=>s+actLoad(x),0);
+ const ch=sum(addDays(d,-27),d)/4;if(dOf(a[a.length-1])>addDays(d,-21)||!ch)return null;return Math.round(sum(addDays(d,-6),d)/ch*100)/100}
+// The load dial: 0 to 2, amber below 0.8, green 0.8 to 1.3, amber to 1.5, red above
+function dial(r){const cx=75,cy=78,R=60,a=v=>Math.PI*(1-Math.min(2,v)/2),pt=(v,rr)=>[cx+rr*Math.cos(a(v)),cy-rr*Math.sin(a(v))];
+ const arc=(v0,v1,c)=>{const p=pt(v0,R),q=pt(v1,R);return `<path d="M${p[0].toFixed(1)} ${p[1].toFixed(1)}A${R} ${R} 0 0 1 ${q[0].toFixed(1)} ${q[1].toFixed(1)}" stroke="${c}" stroke-width="12" fill="none"/>`};
+ const n=pt(r,R-18);
+ return `<svg class="dial" viewBox="0 0 150 90" role="img" aria-label="Load ratio ${r}">${arc(0,.8,'var(--amb)')}${arc(.8,1.3,'var(--go)')}${arc(1.3,1.5,'var(--amb)')}${arc(1.5,2,'var(--red)')}
+<line x1="${cx}" y1="${cy}" x2="${n[0].toFixed(1)}" y2="${n[1].toFixed(1)}" stroke="var(--ink)" stroke-width="3.5" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="6" fill="var(--ink)"/><text x="6" y="89">0</text><text x="144" y="89" text-anchor="end">2</text></svg>`}
+
+function glanceCard(src){const t=today(),ws=weekStart(t),wk=lastDays(src,atNoon(t).getDay()+1),before=lastDays(src,30,addDays(ws,-1)),lw=lastDays(src,7,addDays(ws,-1));
+ const rows=[],hw=mean(wk.map(d=>d.hrv)),hb=mean(before.map(d=>d.hrv)),rw=mean(wk.map(d=>d.rhr)),rb=mean(before.map(d=>d.rhr)),sw=mean(wk.map(d=>d.sleepSec)),sl=mean(lw.map(d=>d.sleepSec)),r=ratioOf(src);
+ if(hw&&hb){const p=Math.round((hw-hb)/hb*100);rows.push([p>=-3?'up':'dn',`HRV ${sgn(p)}%`,p>3?'Recovery is improving, above your 30-day normal.':p>=-3?'Steady, right at your normal.':'Below your normal. Your body is working hard to recover.'])}
+ if(rw&&rb){const d=Math.round(rw-rb);rows.push([d<=0?'up':d>=3?'dn':'fl',`Rest HR ${d?sgn(d):'='}`,d<0?'Lower than usual, a good sign of fitness and recovery.':d>=3?'Higher than usual. Watch for stress, poor sleep or a cold starting.':'Right at your usual level.'])}
+ if(sw&&sl){const m=Math.round((sw-sl)/60);rows.push([m>=-10?'up':'dn',`Sleep ${m?sgn(m)+'m':'='}`,m<-10?`Shorter nights than last week (${hm(sw)} a night).`:`About ${hm(sw)} a night${m>10?', more than last week':''}.`])}
+ if(r!==null)rows.push([r>1.5?'dn':r>1.3||r<.8?'fl':'up',`Load ${r}`,r>1.5?'Training jumped too fast. Ease off this week.':r>1.3?'On the high side. Keep easy days easy.':r<.8?'Lighter than usual, fine for an easier week.':'Ramping up at a safe pace.'])
+ if(!rows.length)return '';
+ return card('This week at a glance','',`${shortDate(ws)} – ${shortDate(addDays(ws,6))}`,`<div class="glance">${rows.map(([c,a,b])=>`<div><b class="${c}">${a}</b><span>${b}</span></div>`).join('')}</div>`)}
+
+function hrvCard(src){const n=S.tr||30,d=lastDays(src,n),last=[...d].reverse().find(x=>x.hrv),band=last&&last.hrvLow&&last.hrvHigh?[last.hrvLow,last.hrvHigh]:null;
+ if(!last)return '';const st=last.hrvStatus?last.hrvStatus[0]+last.hrvStatus.slice(1).toLowerCase():band?(last.hrv<band[0]?'Below range':last.hrv>band[1]?'Above range':'In range'):'';
+ return card('Overnight HRV','var(--hrv)',`<span class="trs" role="group" aria-label="Time range">${[7,30,90].map(k=>`<button data-tr="${k}" aria-pressed="${n===k}">${k}D</button>`).join('')}</span>`,
+ head(last.hrv,'ms',st,/low|poor|below/i.test(st)?'dn':'up')+tChart(d.map(x=>({date:x.date,v:x.hrv??null})),{col:'var(--hrv)',band,label:`Nightly HRV, last ${n} days`})+
+ `<div class="tsay">${band?'Inside the shaded band is normal for you, so your body has recovered. Two or more nights below it (amber dots) is a sign to ease off.':'Your normal range appears once Garmin has a few weeks of your nights.'}</div>`+
+ tip('','HRV (heart rate variability) is the tiny change in time between heartbeats while you sleep. Higher than your own normal means rested. It\'s personal, so compare it only with yourself, never with others.'))}
+
+function rhrCard(src){const d=lastDays(src,30),v=d.map(x=>x.rhr??null),cur=[...v].reverse().find(x=>x);if(!cur)return '';
+ const prev=mean(lastDays(src,30,addDays(today(),-30)).map(x=>x.rhr)),ch=prev?Math.round(cur-prev):null;
+ return card('Resting heart rate','var(--rhr)','30 days',head(cur,'bpm',ch!==null?`${ch?sgn(ch):'='} vs last month`:'',ch>0?'dn':'up')+
+ tChart(d.map((x,i)=>({date:x.date,v:v[i]})),{col:'var(--rhr)',avg:1,label:'Resting heart rate, last 30 days'})+
+ `<div class="tsay">The dashed line is your average. A morning 5 or more beats above it can mean stress, poor sleep or an illness starting.</div>`+
+ tip('','Your heart\'s beats per minute while fully at rest. As your aerobic fitness grows the heart pumps more blood per beat, so this slowly drops over months.'))}
+
+function sleepCard(src){const d=lastDays(src,7);if(!d.some(x=>x.sleepSec))return '';const W=320,H=150,top=18,pb=16,cw=W/7,bw=Math.min(28,cw*.55);
+ const mx=Math.max(9*3600,...d.map(x=>(x.sleepSec||0)+(x.awakeSec||0))),sc=(H-top-pb)/mx,hasSt=d.some(x=>x.deepSec);let g='';
+ d.forEach((x,i)=>{const cx=cw*i+cw/2;let y0=H-pb;
+  const parts=hasSt?[['var(--deep)',x.deepSec],['var(--lite)',x.lightSec],['var(--rem)',x.remSec],['var(--awake)',x.awakeSec]]:[['var(--lite)',x.sleepSec]];
+  parts.forEach(([c,s])=>{if(!s)return;const h=s*sc;y0-=h;g+=`<rect x="${(cx-bw/2).toFixed(1)}" y="${y0.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${c}"/>`});
+  if(x.sleepScore)g+=`<text x="${cx}" y="${y0-5}" text-anchor="middle" class="${x.sleepScore<60?'warn':'ink'}">${x.sleepScore}</text>`;
+  g+=`<text x="${cx}" y="${H-2}" text-anchor="middle">${'SMTWTFS'[atNoon(x.date).getDay()]}</text>`});
+ const avg=mean(d.map(x=>x.sleepSec)),sc2=mean(d.map(x=>x.sleepScore)),deep=mean(d.map(x=>x.deepSec));
+ return card('Sleep and sleep stages','','last 7 nights',head(hm(avg),' avg',sc2?`score ${Math.round(sc2)}`:'')+
+ `<svg class="tch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Sleep each night, last 7 nights">${g}</svg>`+
+ (hasSt?`<div class="tleg"><span><i style="background:var(--deep)"></i>Deep</span><span><i style="background:var(--lite)"></i>Light</span><span><i style="background:var(--rem)"></i>REM</span><span><i style="background:var(--awake)"></i>Awake</span></div>`:'')+
+ `<div class="tsay">${deep?`Deep sleep averaged ${hm(deep)} a night. That's when muscles repair. `:''}The number on each bar is Garmin's sleep score, amber under 60.</div>`+
+ tip('','Each bar is one night, split into the stages your watch estimates. Deep sleep repairs the body, REM helps memory and mood. Most adults need 7 to 9 hours.'))}
+
+function bbCard(src){const d=lastDays(src,30),v=d.map(x=>x.bb??null);if(!v.some(x=>x!==null))return '';const cur=[...v].reverse().find(x=>x!==null);
+ return card('Body Battery when you wake','var(--bb)','30 days',head(cur,'',`avg ${Math.round(mean(v))}`)+
+ tChart(d.map((x,i)=>({date:x.date,v:v[i]})),{col:'var(--bb)',bars:1,warn:50,lo:0,hi:100,step:50,label:'Body Battery each morning, last 30 days'})+
+ `<div class="tsay">How charged you start the day, out of 100. Amber bars are under 50, a cue to keep that day's session easy.</div>`+
+ tip('','Garmin\'s energy estimate. It charges while you rest and sleep, and drains with exercise and stress.'))}
+
+// Weekly running, Sunday to Saturday, with the ramp guard's limit for next week (same rule as the planner)
+function volCard(src){const runs=src.acts.filter(isRun);if(!runs.length&&!src.demo)return `<div class="st">Weekly running</div><div class="c"><div class="m">Your weekly running appears here after your first Garmin load with runs.</div></div>`;
+ const ws=weekStart(today()),wk=Array.from({length:12},(_,i)=>{const s=addDays(ws,(i-11)*7),e=addDays(s,6),r=runs.filter(a=>dOf(a)>=s&&dOf(a)<=e);return{s,min:r.reduce((t,a)=>t+a.min,0),km:r.reduce((t,a)=>t+a.km,0)}});
+ const past=wk.slice(-3).map(w=>w.min).filter(v=>v>0),limit=past.length?Math.round(mean(past)*(1+rampPct()/100)):null;
+ const W=320,H=140,pb=16,top=16,mx=Math.max(...wk.map(w=>w.min),limit||0)*1.1||60,cw=W/13,bw=cw*.62,y=v=>H-pb-v/mx*(H-pb-top);let g='';
+ wk.forEach((w,i)=>{const cx=cw*i+cw/2;g+=`<rect x="${(cx-bw/2).toFixed(1)}" y="${y(w.min).toFixed(1)}" width="${bw.toFixed(1)}" height="${(H-pb-y(w.min)).toFixed(1)}" rx="3" fill="${i===11?'var(--acc)':'var(--busy)'}"/>`});
+ if(limit){const cx=cw*12+cw/2;g+=`<line x1="${cx-bw}" x2="${W}" y1="${y(limit)}" y2="${y(limit)}" stroke="var(--red)" stroke-dasharray="4 3"/><text x="${W}" y="${y(limit)-5}" text-anchor="end" class="warn2">cap ${fmtMin(limit)}</text>`}
+ g+=`<text x="${cw/2}" y="${H-2}" text-anchor="start">${shortDate(wk[0].s)}</text><text x="${cw*11+cw/2}" y="${H-2}" text-anchor="middle">Now</text><text x="${cw*12+cw/2}" y="${H-2}" text-anchor="middle">Next</text>`;
+ const now=wk[11],lw=wk[10],ch=lw.min?Math.round((now.min-lw.min)/lw.min*100):null;
+ return `<div class="st">Weekly running</div>${src.demo?'<span class="sample">Sample data until your first Garmin load</span>':''}`+card('Running time per week','var(--acc)','Sun to Sat',head(fmtMin(now.min),'',`${Math.round(now.km*10)/10} km so far`)+
+ `<svg class="tch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Running minutes per week, last 12 weeks">${g}</svg>`+
+ `<div class="tsay">${ch!==null&&lw.min?`Last week: ${fmtMin(lw.min)}. `:''}The red line is the ramp guard: next week is never planned more than ${rampPct()}% above your average of the last 3 weeks. Every 4th week is easier on purpose, which is when the body adapts.</div>`)}
+
+function zonesCard(src){const ws=weekStart(today()),a=src.acts.filter(x=>dOf(x)>=ws&&x.z);if(!a.length)return '';
+ const z=[0,1,2,3,4].map(i=>a.reduce((t,x)=>t+(x.z[i]||0),0)),tot=z.reduce((p,c)=>p+c,0);if(tot<600)return '';const easy=Math.round((z[0]+z[1])/tot*100);
+ return card('Easy vs hard this week','','heart-rate zones',head(easy,'% easy',easy>=75?'On target':easy>=65?'A bit hard':'Too hard',easy>=75?'up':easy>=65?'fl':'dn')+
+ `<div class="zbar">${z.map((s,i)=>`<i style="width:${s/tot*100}%;background:${ZC[i]}"></i>`).join('')}</div><div class="zleg">${z.map((s,i)=>`<span>Z${i+1} ${Math.round(s/60)}m</span>`).join('')}</div>`+
+ `<div class="tsay">Most runners get faster by keeping about 80% of their time easy (zones 1 and 2) and only 20% hard.</div>`+
+ tip('','Zones split your heart rate into 5 bands, from very easy (1) to all-out (5). The bar adds up the minutes you spent in each, in every workout since Sunday.'))}
+
+function vo2Card(src){const k=Object.keys(src.vo2).filter(x=>x>=addDays(today(),-90)).sort();if(!k.length)return '';const cur=src.vo2[k[k.length-1]],first=src.vo2[k[0]],ch=cur-first;
+ return card('VO2 max','var(--vo2)','90 days',head(Math.round(cur*10)/10,'',ch?`${sgn(ch,1)} since ${shortDate(k[0])}`:'steady',ch<0?'dn':'up')+
+ (k.length>1?tChart(k.map(x=>({date:x,v:src.vo2[x]})),{col:'var(--vo2)',dots:1,step:1,label:'VO2 max, last 90 days',endLbl:shortDate(k[k.length-1])}):'')+
+ `<div class="tsay">Your engine size. It rises slowly with consistent easy running and some hard sessions. Your race times are in Race predictions above.</div>`+
+ tip('','VO2 max is how much oxygen your body can use at full effort. Garmin estimates it from runs where it knows both your heart rate and your pace, so it only changes after outdoor runs.'))}
+
+function cadCard(src){const r=src.acts.filter(a=>isRun(a)&&a.cad&&dOf(a)>=addDays(today(),-90)).reverse();if(r.length<2)return '';
+ const n=r.length,xs=r.map((_,i)=>i),mx=mean(xs),my=mean(r.map(a=>a.cad)),sl=xs.reduce((t,x,i)=>t+(x-mx)*(r[i].cad-my),0)/(xs.reduce((t,x)=>t+(x-mx)**2,0)||1);
+ const W=320,H=110,pl=24,pb=16,v=r.map(a=>a.cad),lo=Math.floor(Math.min(...v)-3),hi=Math.ceil(Math.max(...v)+3),x=i=>pl+(W-pl-6)*i/(n-1),y=c=>H-pb-(c-lo)/(hi-lo)*(H-pb-6);
+ let g='';for(let t=Math.ceil(lo/5)*5;t<=hi;t+=5)g+=`<line x1="${pl}" x2="${W}" y1="${y(t)}" y2="${y(t)}" class="gl"/><text x="0" y="${y(t)+4}">${t}</text>`;
+ r.forEach((a,i)=>g+=`<circle cx="${x(i).toFixed(1)}" cy="${y(a.cad).toFixed(1)}" r="3.4" fill="var(--cad)" opacity=".55"/>`);
+ g+=`<line x1="${x(0)}" y1="${y(my-sl*mx)}" x2="${x(n-1)}" y2="${y(my+sl*(n-1-mx))}" stroke="var(--cad)" stroke-width="2.5" stroke-linecap="round"/><text x="${pl}" y="${H-2}">${shortDate(dOf(r[0]))}</text><text x="${W}" y="${H-2}" text-anchor="end">Today</text>`;
+ const recent=Math.round(mean(r.slice(-5).map(a=>a.cad))),ch=Math.round(sl*(n-1));
+ return card('Running cadence','var(--cad)','steps per minute',head(recent,'spm',ch?`${sgn(ch)} over ${n} runs`:'steady',ch<0?'dn':'up')+
+ `<svg class="tch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Cadence of each run, last 90 days">${g}</svg>`+
+ `<div class="tsay">Each dot is one run, and the line is your trend. Slightly quicker, shorter steps (a few percent more) can take load off the knees and shins. Hard runs naturally have a higher cadence.</div>`)}
+
+// 12 weeks, Sunday to Saturday: what you did each day against what was planned
+function consistencyCard(src){const ws=weekStart(today()),t=today(),cells=[],start=[Object.keys(src.days).sort()[0],...src.acts.map(dOf)].filter(Boolean).sort()[0]||t;let planned=0,done=0;
+ for(let w=0;w<12;w++){const s=addDays(ws,(w-11)*7),plan=src.demo?null:planWeek(s);
+  for(let i=0;i<7;i++){const d=addDays(s,i),a=src.acts.filter(x=>dOf(x)===d),pl=src.demo?[0,2,4,6].includes(i):plan.days[i].list.length>0;
+   let c=d>t||d<start?'f':a.length?(a.some(isHard)?'h':'e'):pl&&d<t?'x':'r';if(pl&&d<=t&&c!=='f'){if(d<t||a.length)planned++;if(a.length)done++}cells[i*12+w]=c}}
+ if(!src.acts.length)return '';const pct=planned?Math.round(done/planned*100):null;
+ return `<div class="q">Consistency</div>`+card('Last 12 weeks','','',`${pct!==null?head(pct,'% of planned days done'):''}<div class="heat"><div class="hdl"><span>S</span><span></span><span>T</span><span></span><span>T</span><span></span><span>S</span></div><div class="hgr">${cells.map(c=>`<i class="${c}"></i>`).join('')}</div></div>
+<div class="tleg"><span><i class="h"></i>Hard workout</span><span><i class="e"></i>Easy workout</span><span><i class="r"></i>Rest day</span><span><i class="x"></i>Planned, missed</span></div>
+<div class="tsay">Each column is one week, Sunday at the top. Steady weeks matter more than any single big one.</div>`)}
+
+function trendsView(){const src=trendSrc();
+ return `<div class="st">Body trends</div>${src.demo?'<span class="sample">Sample data until your first Garmin load</span>':''}
+${glanceCard(src)}<div class="q">Recovery</div>${hrvCard(src)}${rhrCard(src)}${sleepCard(src)}${bbCard(src)}
+<div class="q">Training</div>${zonesCard(src)}${vo2Card(src)}${cadCard(src)}${consistencyCard(src)}`}
+
 /* Progress cards built from Garmin data */
 function loadCard(){const L=loadStats();if(!L)return '';const r=L.ratio,c=r===null?'':r>1.5?'red':r>1.3?'amb':r<.8?'m':'ok';
  const word=r===null?'':r>1.5?'Too fast':r>1.3?'High':r<.8?'Low':'Safe';
  return `<div class="st">Load balance</div><div class="c"><div class="row"><div class="grow b">Last 7 days vs your 4-week normal</div>${r!==null?`<span class="${c==='ok'?'ok':''}" style="${c==='red'?'color:var(--red);font-weight:600':c==='amb'?'color:var(--amb);font-weight:600':''}">${word}</span>`:''}</div>
-${r!==null?`<div class="meter"><i style="width:${Math.min(100,r/2*100)}%;${r>1.5?'background:var(--red)':''}"></i><u style="left:65%"></u></div>`:''}
+${r!==null?`<div class="dialw">${dial(r)}<div><div class="tbig">${r}</div><div class="m">This week vs your last 4 weeks</div></div></div>`:''}
 <div class="m">${r!==null?`Load ${L.acute} this week, normal ${L.chronic} a week, so a ratio of ${r}. 0.8 to 1.3 is the safe range (black line at 1.3). Above 1.5 the app eases today's session. It counts every sport, not just running.`:`Load ${L.acute} in the last 7 days. The comparison needs 3 weeks of workouts from Garmin.`}</div></div>`}
 function raceCard(){const v=vo2Now();if(!v)return '';const g=mainGoal(),old=vo2Ago(28),dist=[['5K',5],['10K',10],['Half marathon',21.0975],['Marathon',42.195]];
  if(g&&!dist.some(d=>Math.abs(d[1]-g.km)<.2))dist.push([`${g.km} km (your goal)`,g.km]);
@@ -863,7 +1028,7 @@ document.addEventListener('click',e=>{
    if(!inside){S.miss=true;return}
    if(S.dots.length>=5){S.max=true;return}
    S.max=false;S.miss=false;S.dots.push({side:S.side,x:Math.round(pt.x),y:Math.round(pt.y),pain:3,sharp:false,worse:false});S.sel=S.dots.length-1;S.sent=false});return}
- const t=e.target.closest('[data-tab],[data-act],[data-wk],[data-sess],[data-feel],[data-day],[data-seg],[data-tog],[data-mode],[data-sw],[data-goal],[data-gtype],[data-gmain],[data-td],[data-chat],[data-ask],[data-set],[data-pick],[data-cal],[data-fp],[data-ft],[data-rminj]');if(!t)return;const d=t.dataset;
+ const t=e.target.closest('[data-tab],[data-act],[data-wk],[data-sess],[data-feel],[data-day],[data-seg],[data-tog],[data-mode],[data-sw],[data-goal],[data-gtype],[data-gmain],[data-td],[data-chat],[data-ask],[data-set],[data-pick],[data-cal],[data-fp],[data-ft],[data-rminj],[data-tr]');if(!t)return;const d=t.dataset;
  if(d.tab){go(d.tab);return}
  if(d.act==='settings'||d.act==='goals'){go('settings');return}
  if(d.chat){S.chat=d.chat;S.sheet=false;render();setTimeout(()=>{const i=$('chatin');if(i&&matchMedia('(hover:hover)').matches)i.focus()},50);return}
@@ -880,6 +1045,7 @@ document.addEventListener('click',e=>{
  if(d.act==='close')S.sheet=false;
  if(d.act==='done'){const tp=todayPlan(),x=tp.list[S.sess]||tp.list[0];if(x){DB.done=DB.done||{};DB.done[tp.date+':'+x.k]=1}S.sheet=false}
  if(d.act==='rd')S.rdOpen=!S.rdOpen;
+ if(d.tr)S.tr=+d.tr;
  if(d.act==='send')sendCheckin();
  if(d.act==='redo')S.sent=false;
  if(d.act==='flip'){S.side=S.side==='front'?'back':'front';S.flipped=true;const i=S.dots.findIndex(x=>x.side===S.side);if(i>=0)S.sel=i}
