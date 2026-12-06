@@ -47,6 +47,10 @@ body{color:var(--ink);-webkit-tap-highlight-color:transparent}
 .m{color:var(--mute);font-size:13px}
 .b{font-weight:600}
 .chev{color:var(--mute);font-size:20px}
+.dl{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:15px}
+.dl+.dl{border-top:1px solid var(--line)}
+.ck{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;border:2px solid var(--line);color:transparent}
+.ck.on{background:var(--go);border-color:var(--go);color:#fff}
 .rd{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}
 .light{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px}
 .ready,.rdcard.gn{background:var(--gosoft)}.rdcard.amb{background:var(--ambsoft)}.rdcard.red{background:var(--redsoft)}.rdcard.none .light{background:var(--busy);color:var(--mute)}
@@ -63,8 +67,17 @@ body{color:var(--ink);-webkit-tap-highlight-color:transparent}
 .chip.sm{padding:7px 10px;min-height:32px;font-size:13px}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--scr);border-color:var(--ink)}
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:12px;color:var(--mute)}
-.dot{width:26px;height:26px;border-radius:50%;margin:4px auto 0;display:grid;place-items:center;font-size:12px;font-weight:700}
-.d-done{background:var(--go);color:#fff}.d-miss{border:2px dashed var(--busy)}.d-plan{border:2px solid var(--acc)}.d-rest{background:var(--busy)}.d-today{background:var(--acc);color:#fff}
+.wd{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.wd .dn{font-weight:600;color:var(--mute)}.wd .num{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--ink)}
+.wd.now .num{background:var(--acc);color:#fff}
+.wi{position:relative;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;margin-top:2px}
+.wi svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.wi.two svg{width:15px;height:15px}.wi.two{grid-auto-flow:column;gap:1px}
+.w-done{background:var(--go);color:#fff}.w-plan{background:var(--accsoft);color:var(--acc)}.w-miss{border:2px dashed var(--busy);color:var(--mute)}.w-rest{background:var(--card);color:var(--mute);box-shadow:inset 0 0 0 1px var(--line)}
+.wi .tick{position:absolute;right:-4px;top:-4px;width:15px;height:15px;border-radius:50%;background:var(--scr);color:var(--go);font-size:10px;font-weight:800;display:grid;place-items:center;box-shadow:0 0 0 1.5px var(--go)}
+.wl{font-size:10.5px;line-height:1.15;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.wleg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:12px;color:var(--mute)}
+.wleg span{display:inline-flex;align-items:center;gap:5px}.wleg i{width:12px;height:12px;border-radius:4px;display:inline-block}
 .face{display:inline-block;border-radius:50%;overflow:hidden;flex:none;line-height:0}
 .phases{display:grid;grid-template-columns:4fr 4fr 3fr 1fr;gap:3px;margin:8px 0 6px}
 .phases i{height:10px;border-radius:5px;background:var(--busy)}
@@ -348,13 +361,14 @@ today:()=>{const tp=todayPlan(),w=planWeek(weekStart(today())),hr=new Date().get
 return `${hdr(hr<12?'Good morning, Noam':hr<18?'Good afternoon, Noam':'Good evening, Noam',new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}).toUpperCase())}
 ${readyCard()}
 <div class="st">Today</div>
+${doneCard(tp)}
 ${tp.adj?`<div class="flag amb" style="margin:0 0 10px">${tp.adj}</div>`:''}${tp.note?`<div class="m" style="margin-bottom:8px">${esc(tp.note)}</div>`:''}
 ${tp.list.length?tp.list.map((x,j)=>`<button class="c tap sess" data-sess="${j}"><div class="row"><div class="grow"><div class="b" style="font-size:18px;margin:2px 0">${esc(x.name)}</div><div class="m">${esc(WHY[x.k])}</div>${doneOn(tp.date,x)?'<div style="margin-top:8px"><span class="pill" style="background:var(--gosoft);color:var(--go)">Done ✓</span></div>':''}</div><span class="chev">›</span></div></button>`).join(''):`<div class="c"><div class="b">Rest day</div><div class="m">Recovery is training too.</div></div>`}
 <div class="st">How do you feel?</div>
 <div class="chips">${['Fresh','OK','Tired','Something hurts'].map(f=>`<button class="chip" data-feel="${f}" aria-pressed="${S.feel===f}">${f}</button>`).join('')}</div>
 ${S.feel?`<div class="m" style="margin-top:8px">${S.feel==='Something hurts'?'Opening the pain log…':'Logged. The team will use it for tomorrow.'}</div>`:''}
 <div class="st">This week</div>
-<div class="c"><div class="week">${w.days.map(d=>{const t=d.date===today(),has=d.list.length,done=has&&d.list.every(x=>doneOn(d.date,x));const cl=t?'d-today':done?'d-done':has?(d.date<today()?'d-miss':'d-plan'):'d-rest';return `<div>${days[d.i][0]}<div class="dot ${cl}">${done?'✓':''}</div></div>`}).join('')}</div><div class="m" style="margin-top:10px">Sunday to Saturday. ${w.days.filter(d=>d.list.length&&d.list.every(x=>doneOn(d.date,x))).length} of ${w.days.filter(d=>d.list.length).length} training days done.</div></div>`},
+${weekCard(w)}`},
 
 plan:()=>{const ws=addDays(weekStart(today()),7*S.wk),w=planWeek(ws),d=w.days[S.day],g=w.goal;
 const phases=['Base','Build','Peak','Race week'],pi=phases.indexOf(w.phase);
@@ -768,7 +782,9 @@ function sumOf(su){const bbo=deep(su,'bodyBattery');
   rhr:first(deep(su,'restingHeartRate'),deep(su,'restingHeartRateValue'),deep(deep(su,'heartRate'),'restingValue')),
   rhr7:first(deep(su,'lastSevenDaysAvgRestingHeartRate')),
   stress:first(deep(su,'averageStressLevel'),deep(deep(su,'stress'),'avgLevel')),
-  steps:first(deep(su,'totalSteps'),deep(deep(deep(su,'movement'),'steps'),'value'))}}
+  steps:first(deep(su,'totalSteps'),deep(deep(deep(su,'movement'),'steps'),'value')),
+  // intensity (active) minutes: Garmin counts vigorous minutes double toward the weekly goal, here we just add them up
+  imin:(()=>{const mo=first(deep(su,'moderateIntensityMinutes'),deep(deep(su,'intensityMinutes'),'moderate')),vi=first(deep(su,'vigorousIntensityMinutes'),deep(deep(su,'intensityMinutes'),'vigorous'));return mo===null&&vi===null?null:(mo||0)+(vi||0)})()}}
 // One reading per day from an answer that may hold one day (old Shortcut) or 4 weeks (new Shortcut).
 function perDay(x,date,fn){const rows=byDate(x),out={};
  const keys=Object.keys(rows);if(!keys.length){if(x&&typeof x==='object')out[date]=fn(x);return out}
@@ -835,7 +851,7 @@ function partProblems(d){ // which Garmin answers look like errors
  const bad=[];for(const[k,l]of [['summary','daily summary'],['sleep','sleep'],['hrv','HRV'],['acts','activities'],['vo2','VO2 max']]){if(k==='vo2'&&!('vo2'in d))continue;const v=d[k];
   if(v===null||v===undefined||typeof v!=='object'||(!Array.isArray(v)&&(v.error||v.errorMessage||(v.message&&Object.keys(v).length<4))))bad.push(l)}
  return bad}
-const DAYF=['sleepScore','sleepSec','deepSec','lightSec','remSec','awakeSec','stress','hrv','hrvWeek','hrvLow','hrvHigh','hrvStatus','bb','rhr','rhr7','steps'];
+const DAYF=['sleepScore','sleepSec','deepSec','lightSec','remSec','awakeSec','stress','hrv','hrvWeek','hrvLow','hrvHigh','hrvStatus','bb','rhr','rhr7','steps','imin'];
 function importGarmin(text){
  const d=readShortcutText(text);
  const{date,days,acts,vo2}=parseGarmin(d),now=new Date().toISOString();
@@ -977,8 +993,40 @@ function todayPlan(){const w=planWeek(weekStart(today())),d0=w.days[new Date().g
   if(r.c==='red')return{k:'mobility',name:'Mobility 20 min',min:20};
   if(['easy','long','intervals','tempo','travel'].includes(x.k)){const m=Math.max(20,Math.round(x.min*.7/5)*5);return{k:'easy',name:`Easy run ${fmtMin(m)}`,min:m}}return x});
  return{...d,list,adj:r.c==='red'?'Readiness is red, so today is mobility only.':'Readiness is amber, so today is shorter and easy.'}}
+// Does this Garmin activity count as the planned session x?
+const fits=(x,a)=>x.k==='strength'?/strength/i.test(a.type):x.k==='mobility'?/yoga|mobility|stretch/i.test(a.type):isRun(a);
+// "This week" strip on Today: one icon per planned session, coloured by status, with a label and a legend.
+const WIC={run:'<path d="M13.5 5.5a1.5 1.5 0 1 0 0-.01M9 20l2.5-5 3 2.5V21M6 12l3-3.5 4 .5 2.5 3.5H19M11.5 15l1-6"/>',
+ speed:'<path d="M13 2 5 13h6l-1 9 8-11h-6z"/>',gauge:'<path d="M4 17a8 8 0 1 1 16 0M12 17l4-5"/>',
+ gym:'<path d="M6 7v10M3 9.5v5M18 7v10M21 9.5v5M6 12h12"/>',stretch:'<path d="M12 4.5a1.5 1.5 0 1 0 0-.01M5 10l7 2 7-2M12 12v3l-4 6M12 15l4 6"/>',
+ race:'<path d="M5 21V4h11l-2 4 2 4H5"/>',rest:'<path d="M19 14.5A7.5 7.5 0 1 1 9.5 5 6 6 0 0 0 19 14.5z"/>'};
+const WK={easy:['run','Easy'],long:['run','Long'],intervals:['speed','Speed'],tempo:['gauge','Tempo'],strength:['gym','Strength'],mobility:['stretch','Stretch'],travel:['run','Easy'],race:['race','Race']};
+const wsvg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${WIC[k]}</svg>`;
+function weekCard(w){const t=today();
+ const cols=w.days.map(d=>{const has=d.list.length,done=has&&d.list.every(x=>doneOn(d.date,x)),past=d.date<t;
+  const st=!has?'rest':done?'done':past?'miss':'plan',ks=d.list.slice(0,2).map(x=>WK[x.k]||['run','Run']);
+  const lbl=has?ks.map(k=>k[1]).join(' + '):'Rest',say=has?`${d.list.map(x=>x.name).join(' and ')}, ${done?'done':past?'missed':'planned'}`:'Rest day';
+  return `<button class="wd${d.date===t?' now':''}" data-pd="${d.i}" aria-label="${days[d.i]} ${atNoon(d.date).getDate()}: ${esc(say)}"><span class="dn">${days[d.i][0]}</span><span class="num">${atNoon(d.date).getDate()}</span>
+<span class="wi w-${st}${ks.length>1?' two':''}">${has?ks.map(k=>wsvg(k[0])).join(''):wsvg('rest')}${done?'<b class="tick">✓</b>':''}</span><span class="wl">${has&&ks.length>1?ks.map(k=>k[1].slice(0,3)).join('+'):lbl}</span></button>`}).join('');
+ const nd=w.days.filter(d=>d.list.length&&d.list.every(x=>doneOn(d.date,x))).length,np=w.days.filter(d=>d.list.length).length;
+ return `<div class="c"><div class="week">${cols}</div>
+<div class="wleg"><span><i style="background:var(--go)"></i>Done</span><span><i style="background:var(--accsoft);box-shadow:inset 0 0 0 1px var(--acc)"></i>Planned</span><span><i style="border:1.5px dashed var(--mute)"></i>Missed</span><span><i style="box-shadow:inset 0 0 0 1px var(--line)"></i>Rest</span></div>
+<div class="m" style="margin-top:8px">${nd} of ${np} training days done this week (Sunday to Saturday). Tap a day to see it in Plan.</div></div>`}
 function doneOn(date,x){if((DB.done||{})[date+':'+x.k])return true;
- return DB.garmin.acts.some(a=>a.start.slice(0,10)===date&&(x.k==='strength'?/strength/i.test(a.type):x.k==='mobility'?/yoga|mobility|stretch/i.test(a.type):isRun(a)))}
+ return DB.garmin.acts.some(a=>a.start.slice(0,10)===date&&fits(x,a))}
+// "Done today" card under the Today heading: check-in, planned sessions, other Garmin workouts, steps.
+const actLbl=a=>{const t=a.type.replace(/_/g,' ');return t.charAt(0).toUpperCase()+t.slice(1)};
+const actSub=a=>[a.km>0?`${a.km} km`:'',a.min?fmtMin(a.min):'',a.start.slice(11,16)].filter(Boolean).join(' · ');
+function doneCard(tp){const t=today(),ci=DB.checkins.find(c=>c.date===t),acts=DB.garmin.acts.filter(a=>dOf(a)===t).sort((a,b)=>a.start<b.start?-1:1),used=new Set(),rows=[];
+ const row=(on,name,sub,act)=>`<div class="dl"${act?` data-act="${act}" role="button" style="cursor:pointer"`:''}><i class="ck${on?' on':''}" aria-hidden="true">✓</i><span class="grow">${esc(name)}</span><span class="m">${esc(sub)}</span></div>`;
+ rows.push(row(!!ci,'Morning check-in',ci?ci.time:'Not yet ›',ci?'':'gocheck'));
+ for(const x of tp.list){const a=acts.find(a=>!used.has(a.id)&&fits(x,a));if(a)used.add(a.id);
+  rows.push(row(doneOn(t,x),x.name,a?actSub(a):doneOn(t,x)?'Marked done':'To do'))}
+ for(const a of acts)if(!used.has(a.id))rows.push(row(true,actLbl(a),actSub(a)));
+ const n=1+tp.list.length,d=(ci?1:0)+tp.list.filter(x=>doneOn(t,x)).length,g=DB.garmin.days[t];
+ const extra=g?[g.steps?`${g.steps.toLocaleString('en-US')} steps`:'',g.imin?`${g.imin} active min`:'',g.synced?`Garmin updated ${new Date(g.synced).toTimeString().slice(0,5)}`:''].filter(Boolean).join(' · '):'';
+ return `<div class="c"><div class="row" style="margin-bottom:4px"><span class="b grow">Done today</span><span class="${d===n?'ok':'m'}">${d} of ${n}${d===n?' ✓':''}</span></div>${rows.join('')}
+<div class="m" style="margin-top:6px">${extra||'Run the Coach Shortcut to add today\'s workouts and steps from Garmin.'}</div></div>`}
 const STEPS={
  easy:x=>[['10 min','Warm-up: brisk walk, then very easy jog. Leg swings.'],[`${x.min-15} min`,'Easy running. You should be able to talk in full sentences.'+(x.strides?' Finish with 6×20 s strides, walking back between.':'')],['5 min','Cool-down walk, calf and hip stretches.']],
  long:x=>[['10 min','Very easy start.'],[`${x.min-15} min`,'Steady and relaxed, same effort all the way. Drink every 20 min if it\'s warm.'],['5 min','Walk, then stretch calves, hamstrings and hips.']],
@@ -1043,11 +1091,13 @@ document.addEventListener('click',e=>{
    if(!inside){S.miss=true;return}
    if(S.dots.length>=5){S.max=true;return}
    S.max=false;S.miss=false;S.dots.push({side:S.side,x:Math.round(pt.x),y:Math.round(pt.y),pain:3,sharp:false,worse:false});S.sel=S.dots.length-1;S.sent=false});return}
- const t=e.target.closest('[data-tab],[data-act],[data-wk],[data-sess],[data-feel],[data-day],[data-seg],[data-tog],[data-mode],[data-sw],[data-goal],[data-gtype],[data-gmain],[data-td],[data-chat],[data-ask],[data-set],[data-pick],[data-cal],[data-fp],[data-ft],[data-rminj],[data-tr]');if(!t)return;const d=t.dataset;
+ const t=e.target.closest('[data-tab],[data-act],[data-wk],[data-sess],[data-feel],[data-pd],[data-day],[data-seg],[data-tog],[data-mode],[data-sw],[data-goal],[data-gtype],[data-gmain],[data-td],[data-chat],[data-ask],[data-set],[data-pick],[data-cal],[data-fp],[data-ft],[data-rminj],[data-tr]');if(!t)return;const d=t.dataset;
  if(d.tab){go(d.tab);return}
  if(d.act==='settings'||d.act==='goals'){go('settings');return}
  if(d.chat){S.chat=d.chat;S.sheet=false;render();setTimeout(()=>{const i=$('chatin');if(i&&matchMedia('(hover:hover)').matches)i.focus()},50);return}
  if(d.ask){ask(d.ask);return}
+ if(d.act==='gocheck'){go('checkin');return}
+ if(d.pd!==undefined){S.wk=0;S.day=+d.pd;go('plan');return}
  if(d.act==='csend'){ask($('chatin').value);return}
  if(d.act==='closechat'){S.chat=null;render();return}
  if(d.feel==='Something hurts'){S.feel=d.feel;keep(()=>{});setTimeout(()=>{S.view='checkin';S.feel='';render();$('view').scrollTop=0},700);return}
