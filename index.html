@@ -85,6 +85,11 @@ body{color:var(--ink);-webkit-tap-highlight-color:transparent}
 .meter{height:10px;border-radius:5px;background:var(--busy);position:relative;margin:10px 0 6px}
 .meter i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--go)}
 .meter u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.prow{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:8px 0;cursor:pointer;border-top:1px solid var(--line)}
+.plist .prow:first-child{border-top:0}
+.prow .wi{margin:0;flex:none}.prow .pdn{width:34px;flex:none;display:flex;flex-direction:column;align-items:center;font-size:12px;color:var(--mute)}.prow .pdn b{color:var(--ink);font-size:13px}
+.prow.now .pdn b{color:var(--acc)}.prow .chev{color:var(--mute)}
+.pdet{padding:0 0 10px 44px}
 .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:10px}
 .days button{border:0;border-radius:12px;padding:8px 0;background:var(--card);color:var(--ink);font:600 13px/1.2 inherit;font-family:inherit;cursor:pointer}
 .days button[aria-pressed=true]{background:var(--ink);color:var(--scr)}
@@ -231,7 +236,7 @@ button.sr{cursor:pointer}
 </div>
 <script>
 {
-const S={view:'today',sheet:false,feel:'',rdOpen:false,day:new Date().getDay(),wk:0,sess:0,energy:2,sore:1,sleep:1,sent:false,mode:0,until:'2026-12-12',
+const S={view:'today',sheet:false,feel:'',rdOpen:false,day:new Date().getDay(),wk:0,sess:0,energy:2,sore:1,sleep:1,sent:false,modes:[],
  side:'front',flipped:false,dots:[{side:'back',x:415,y:495,pain:3,sharp:false,worse:false}],sel:0,miss:false,
  set:null,gi:-1,gd:null,notice:'',tone:0,units:0,tdays:[1,1,1,1,1,1,1],
  tg:{apple:true,remind:true,debrief:true,sessrem:true,redflag:true,weather:true},
@@ -380,28 +385,45 @@ ${weekCard(w)}
 <button class="c tap row" data-tab="team" style="gap:12px;margin-top:6px">${face('coach',36)}<span class="grow b">Ask your coach</span><span class="chev">›</span></button>
 ${garminLine()}`},
 
-plan:()=>{const ws=addDays(weekStart(today()),7*S.wk),w=planWeek(ws),d=withToday(w.days[S.day]),g=w.goal;
+plan:()=>{if(S.planFor!==today()){S.planFor=today();S.wk=0;S.day=new Date().getDay()} // a new day: open on today
+const ws=addDays(weekStart(today()),7*S.wk),w=planWeek(ws),g=w.goal,t=today();
 const phases=['Base','Build','Peak','Race week'],pi=phases.indexOf(w.phase);
-const actual=runMinutes(ws,addDays(ws,6)),last=w.past[0],limit=w.limit;
-const shown=S.wk===0?Math.max(actual,w.vol):w.vol,pct=last?Math.round((shown/last-1)*100):null,over=w.known&&shown>limit;
-const sub=g?(g.race?`${w.phase} phase${w.wl>0?` · ${w.wl} week${w.wl>1?'s':''} to race`:''} · ${g.km} km on ${fmtDate(g.race)}`:`${esc(g.name)} · no race date`):'General fitness';
+const am=activeMode(),ret=!am&&returnFor(t),mi=am?am.m:0;
+const limit=w.limit,shown=S.wk===0?w.proj:S.wk<0?runMinutes(ws,addDays(ws,6)):w.total,over=S.wk===0?w.over:S.wk<0&&w.known&&shown>limit;
+const sub=g?(g.race?(w.wl===0?(w.recWeek?`Recovery after your ${g.km} km race on ${fmtDate(g.race)}`:`Your ${g.km} km race on ${fmtDate(g.race)} is done. Set your next goal in Settings`):`${w.phase} phase · ${w.wl} week${w.wl>1?'s':''} to race · ${g.km} km on ${fmtDate(g.race)}`):`${esc(g.name)} · no race date`):'General fitness';
+const why=!w.known?(w.ranBefore?`You haven't run in the last 3 weeks, so the plan restarts gently at ${fmtMin(w.vol)} a week.`:`No running from Garmin yet, so the plan starts gently at ${fmtMin(w.vol)} a week. Load Garmin data and it adjusts.`)
+ :w.gap?`You ran little or nothing for ${w.gap===1?'a week':'2 weeks'}, so this week's limit is ${Math.round(w.back*100)}% of your usual ${fmtMin(w.base)}: ${fmtMin(limit)}. It builds up by ${rampPct()}% a week from there.`
+ :`Limit ${fmtMin(limit)}: your usual week (${fmtMin(w.base)}, the average of the last 3 weeks you ran) plus ${rampPct()}%.`;
+const what=S.wk<0?`That week you ran ${fmtMin(shown)}.`:S.wk===0?`This week: ${fmtMin(w.actual)} done, ${fmtMin(Math.max(0,w.proj-w.actual))} still planned, ${fmtMin(w.proj)} in total.`:`Planned that week: ${fmtMin(w.total)}.`;
+const few=!w.nTrain?' You have no training days set, so nothing is planned. Pick your days in Settings.':S.wk>=0&&w.known&&w.total<w.vol*.8&&w.nTrain<4&&!w.easier&&!mi?` Only ${w.nTrain} training day${w.nTrain>1?'s':''} a week, so the plan is shorter than your limit.`:'';
+const tracked=DB.garmin.acts.length>0||Object.keys(DB.garmin.days).length>0;
+const rows=w.days.map(withToday).map(d=>{const has=d.list.length,past=d.date<t,isT=d.date===t;
+ const dn=d.list.map(x=>doneOn(d.date,x)),allDone=has&&dn.every(Boolean),st=!has?'rest':allDone?'done':past?'miss':'plan';
+ const ks=d.list.slice(0,2).map(x=>WK[x.k]||['run','Run']);
+ // Garmin workouts that day that no planned session accounts for
+ const extra=DB.garmin.acts.filter(a=>dOf(a)===d.date&&!d.list.some(x=>fits(x,a)));
+ const open=S.day===d.i,status=!has?'Rest':allDone?'Done':past?(dn.some(Boolean)?'Partly done':tracked?'Missed':'No Garmin data'):isT?'Today':'Planned';
+ return `<button class="prow${isT?' now':''}" data-day="${d.i}" aria-expanded="${open}"><span class="pdn"><b>${days[d.i]}</b>${atNoon(d.date).getDate()}</span>
+<span class="wi w-${st}${ks.length>1?' two':''}">${has?ks.map(k=>wsvg(k[0])).join(''):wsvg('rest')}${allDone?'<b class="tick">✓</b>':''}</span>
+<span class="grow"><b>${has?esc(d.list.map(x=>x.name).join(' + ')):'Rest'}</b><br><span class="m">${status}${extra.length?` · plus ${extra.length} other workout${extra.length>1?'s':''}`:''}${d.tag?' · '+esc(d.tag):''}</span></span><span class="chev">${open?'⌃':'⌄'}</span></button>
+${open?`<div class="pdet">${d.note?`<div class="flag amb" style="margin-top:0">${esc(d.note)}</div>`:''}
+${has?d.list.map((x,j)=>`<div class="row" style="padding:6px 0"><span class="grow"><b>${esc(x.name)}</b><br><span class="m">${esc(WHY[x.k]||'')}</span></span>${dn[j]?'<span class="ok">✓ Done</span>':past&&tracked?'<span class="m">Missed</span>':''}</div>`).join(''):'<div class="m">No session. Recovery is training too.</div>'}
+${extra.map(a=>`<div class="row" style="padding:6px 0"><span class="grow"><b>${esc(a.name)}</b><br><span class="m">Not planned · ${fmtMin(a.min)}${isRun(a)?', counts toward your weekly running':''}</span></span><span class="ok">✓</span></div>`).join('')}</div>`:''}`}).join('');
 return `${hdr('Plan')}
-<div class="m" style="margin-top:-8px">${sub}${w.easier?'. An easier week, so your body can adapt.':''}</div>
+<div class="m" style="margin-top:-8px">${sub}${w.easier&&S.wk>=0?'. An easier week, so your body can adapt.':''}</div>
 <div class="chips" style="margin-top:12px">
 <button class="chip ${over?'cbad':'cgood'}" data-po="ramp" aria-expanded="${S.po==='ramp'}">${over?'Too fast':'Safe load ✓'}</button>
-<button class="chip${S.mode?' cwarn':''}" data-po="mode" aria-expanded="${S.po==='mode'}">${MODES[S.mode][0]} ▾</button>
-${g&&g.race?`<button class="chip" data-po="phase" aria-expanded="${S.po==='phase'}">Phases ▾</button>`:''}</div>
-${S.po==='phase'&&g&&g.race?`<div class="c" style="margin-top:10px"><div class="phases">${phases.map((x,i)=>`<i class="${i<=pi?'on':''}"></i>`).join('')}</div><div class="row m"><span class="grow">Base</span><span class="grow">Build</span><span style="flex:.8">Peak</span><span>Race</span></div><div class="m" style="margin-top:6px">You're in ${w.phase.toLowerCase()}. Every 4th week is easier on purpose.</div></div>`:''}
+<button class="chip${mi||ret?' cwarn':''}" data-po="mode" aria-expanded="${S.po==='mode'}">${ret?'Easing back in':MODES[mi][0]} ▾</button>
+${g&&g.race&&w.wl>0?`<button class="chip" data-po="phase" aria-expanded="${S.po==='phase'}">Phases ▾</button>`:''}</div>
+${S.po==='phase'&&g&&g.race&&w.wl>0?`<div class="c" style="margin-top:10px"><div class="phases">${phases.map((x,i)=>`<i class="${i<=pi?'on':''}"></i>`).join('')}</div><div class="row m"><span class="grow">Base</span><span class="grow">Build</span><span style="flex:.8">Peak</span><span>Race</span></div><div class="m" style="margin-top:6px">You're in ${w.phase.toLowerCase()}. Every 4th week is easier on purpose. The last 3 days before the race are short and easy, the day before is rest, and the ${RECOV(g.km)} days after are for recovery.</div></div>`:''}
 ${S.po==='ramp'?`<div class="c" style="margin-top:10px"><div class="row"><div class="grow b">Ramp guard</div><span class="${over?'':'ok'}" style="${over?'color:var(--red);font-weight:600':''}">${over?'Too fast':'Safe'}</span></div>
-<div class="meter"><i style="width:${Math.min(100,limit?shown/limit*91:0)}%;${over?'background:var(--red)':''}"></i><u style="left:91%"></u></div>
-<div class="m">${w.known?`${S.wk===0?'This week':'That week'} ${fmtMin(shown)} of running${pct!==null&&S.wk<1?`, ${pct>=0?'up':'down'} ${Math.abs(pct)}% on last week`:''}. Limit is ${fmtMin(limit)} (+${rampPct()}% on your average of the last 3 weeks, black line).${S.wk===0&&actual?` Done so far: ${fmtMin(actual)}.`:''}`:`No running from Garmin yet, so the plan starts gently at ${fmtMin(w.vol)} a week. Load Garmin data and it adjusts.`}</div></div>`:''}
-${S.po==='mode'?`<div class="c" style="padding:0;margin-top:10px">${MODES.map((m,i)=>`<button class="radio" role="radio" data-mode="${i}" aria-checked="${S.mode===i}"><i></i><span><span class="b">${m[0]}</span><br><span class="m">${m[1]}</span></span></button>`).join('')}</div>
-${S.mode?`<div class="c row"><span class="grow b">Until</span><input type="date" value="${S.until}" data-until style="font:16px inherit;font-family:inherit;border:0;background:none;color:var(--ink)"></div><div class="m">The plan is reshaped until this date, then eases you back in.</div>`:''}`:''}
-<div class="st row"><span class="grow">${S.wk===0?'This week':S.wk===1?'Next week':'Last week'} <span class="m" style="font-weight:500">${fmtDate(ws)} – ${fmtDate(addDays(ws,6))}</span></span><button class="mini" data-wk="${S.wk===1?-1:1}">${S.wk===1?'‹ Back':S.wk===-1?'This week ›':'Next ›'}</button></div>
-<div class="days">${w.days.map(x=>`<button data-day="${x.i}" aria-pressed="${S.day===x.i}" ${x.date===today()?'style="box-shadow:inset 0 0 0 2px var(--acc)"':''}>${days[x.i][0]}<br><span style="font-size:11px;opacity:.7">${atNoon(x.date).getDate()}</span></button>`).join('')}</div>
-<div class="c"><div class="b">${days[d.i]} ${fmtDate(d.date).split(' ').slice(1).join(' ')}</div>${d.note?`<div class="flag amb">${esc(d.note)}</div>`:''}
-${d.list.length?d.list.map(x=>`<div class="row" style="padding:8px 0;border-top:1px solid var(--line);margin-top:8px"><span class="grow"><b>${esc(x.name)}</b><br><span class="m">${esc(WHY[x.k])}</span></span>${doneOn(d.date,x)?'<span class="ok">✓</span>':''}</div>`).join(''):'<div class="m">No session. Recovery is training too.</div>'}</div>
-<div class="m">Session times come from your Google Calendar in step 5. Until then, train whenever suits you.</div>`},
+${w.known?`<div class="meter"><i style="width:${Math.min(100,limit?shown/limit*91:0)}%;${over?'background:var(--red)':''}"></i><u style="left:91%"></u></div>`:''}
+<div class="m">${w.known?`${what} ${why}${over?' You\'re past it already, so the runs left this week are taken out. Strength and rest still help.':''}`:why}${few}</div></div>`:''}
+${S.po==='mode'?`<div class="c" style="padding:0;margin-top:10px">${MODES.map((m,i)=>`<button class="radio" role="radio" data-mode="${i}" aria-checked="${mi===i}"><i></i><span><span class="b">${m[0]}</span><br><span class="m">${m[1]}</span></span></button>`).join('')}</div>
+${am?`<div class="c row"><span class="grow b">Until</span><input type="date" value="${am.until}" min="${t}" data-until style="font:16px inherit;font-family:inherit;border:0;background:none;color:var(--ink)"></div><div class="m">${RETDAYS[mi]?`Training is paused until this date. Then ${RETDAYS[mi]} easy days ease you back in.`:'The plan is reshaped until this date, then goes back to normal.'} Days before today stay as they were.</div>`:ret?`<div class="m">Easy days until ${fmtDate(addDays(ret.until,RETDAYS[ret.m]))}, then the normal plan, which comes back up gradually.</div>`:''}`:''}
+<div class="st row"><span class="grow">${S.wk===0?'This week':S.wk===1?'Next week':'Last week'} <span class="m" style="font-weight:500">${fmtDate(ws)} – ${fmtDate(addDays(ws,6))}</span></span>${S.wk>-1?`<button class="mini" data-wk="-1">‹ ${S.wk===1?'This week':'Last'}</button>`:''}${S.wk<1?`<button class="mini" data-wk="1" style="margin-left:6px">${S.wk===-1?'This week':'Next'} ›</button>`:''}</div>
+<div class="c plist">${rows}</div>
+<div class="m">Tap a day for details. Session times come from your Google Calendar in step 5. Until then, train whenever suits you.</div>`},
 
 checkin:()=>{
 if(S.sent){const ds=S.dots,o=overall(ds),c=DB.checkins.find(x=>x.date===today());return `${backToday}${hdr('Report pain or injury')}<div class="c ready"><div class="b" style="font-size:18px">Saved for today</div><div class="m">${c?`At ${c.time}. `:''}${ds.length?`${ds.length} sore spot${ds.length>1?'s':''}. Today's plan was checked against the safety rules.`:'No pain spots.'}</div></div>
@@ -735,14 +757,17 @@ const ENERGY=['Low','OK','Good','Great'],SORE=['None','Mild','Medium','High'],SL
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function fmtDate(iso){return new Date(iso+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}
 function snapshot(){return{app:'coach',v:1,saved:new Date().toISOString(),checkins:DB.checkins,garmin:DB.garmin,done:DB.done||{},chats:S.chats,
- settings:{cfg:{...S.cfg,backup:'',restored:''},tg:S.tg,goals:S.goals,tdays:S.tdays,units:S.units,tone:S.tone,mode:S.mode,until:S.until,
+ settings:{cfg:{...S.cfg,backup:'',restored:''},tg:S.tg,goals:S.goals,tdays:S.tdays,units:S.units,tone:S.tone,modes:S.modes,
   team:Object.fromEntries(Object.entries(T).map(([k,m])=>[k,{n:m.n,f:m.f,photo:m.photo||null}]))}}}
 function apply(d){
  if(!d||d.app!=='coach')throw new Error('not a Coach backup');
  DB.checkins=Array.isArray(d.checkins)?d.checkins:[];
  const s=d.settings||{};
  if(s.cfg)Object.assign(S.cfg,s.cfg);if(s.tg)Object.assign(S.tg,s.tg);
- for(const k of ['goals','tdays','units','tone','mode','until'])if(s[k]!==undefined)S[k]=s[k];
+ for(const k of ['goals','tdays','units','tone','modes'])if(s[k]!==undefined)S[k]=s[k];
+ // older backups kept one mode and an end date: carry it over from today, so past days aren't rewritten
+ if(!s.modes&&s.mode&&s.until&&s.until>=today())S.modes=[{m:s.mode,from:today(),until:s.until}];
+ if(!Array.isArray(S.modes))S.modes=[];
  if(s.team)for(const[k,m]of Object.entries(s.team))if(T[k]){if(m.n)T[k].n=m.n;if(m.f)Object.assign(T[k].f,m.f);if(m.photo)T[k].photo=m.photo;else delete T[k].photo}
  if(d.chats)S.chats=d.chats;
  if(d.done&&typeof d.done==='object')DB.done=d.done;
@@ -956,49 +981,106 @@ function mainGoal(){const g=S.goals.find(x=>x.main&&x.type===0)||S.goals.find(x=
 function strengthPerWeek(){const g=S.goals.find(x=>x.type===2||/strength/i.test(x.name));if(!g)return 0;const m=(g.name+' '+g.target).match(/(\d)\s*(x|times|sessions)?/i);return m?Math.min(3,+m[1]):2}
 const rampPct=()=>/5%/.test(S.cfg.ramp)&&!/15%/.test(S.cfg.ramp)?5:10; // hard cap: never more than 10
 const maxWeekday=()=>parseInt(S.cfg.maxs)||60;
-function modeFor(dateIso){return S.mode&&(!S.until||dateIso<=S.until)?S.mode:0}
+/* Life modes are kept as a list of {m, from, until}, so choosing one never rewrites days that already happened. */
+function modeEntry(dateIso){return (S.modes||[]).find(e=>dateIso>=e.from&&dateIso<=e.until)||null}
+function modeFor(dateIso){const e=modeEntry(dateIso);return e?e.m:0}
+const RETDAYS={3:7,4:5}; // after "no training" travel or being sick, this many days ease you back in
+function returnFor(dateIso){return (S.modes||[]).find(e=>RETDAYS[e.m]&&dateIso>e.until&&dateIso<=addDays(e.until,RETDAYS[e.m]))||null}
+const activeMode=()=>modeEntry(today());
+// Choosing a mode starts it today. Normal week ends the current one yesterday, so finished days keep their plan.
+function setMode(m){const t=today(),y=addDays(t,-1),e=activeMode(),old=e&&e.until;if((e?e.m:0)===m)return;
+ S.modes=S.modes||[];
+ if(e){if(e.from<=y)e.until=y;else S.modes.splice(S.modes.indexOf(e),1)}
+ if(m){const sat=addDays(weekStart(t),6),until=old&&old>t?old:sat>=addDays(t,2)?sat:addDays(t,2);S.modes.push({m,from:t,until})}
+ S.modes=S.modes.filter(x=>x.until>=addDays(t,-120));save();sync(MODESYNC[m],false)}
+// Days of recovery after a race: about one week per 10 km.
+const RECOV=km=>km<=10?7:km<=21.2?14:21;
+const floor5=m=>Math.floor(m/5)*5;
+function sess(k,min,extra){const n={easy:'Easy run',long:'Long run',intervals:'Intervals',tempo:'Tempo'}[k];return{k,min,name:`${n} ${fmtMin(min)}`,...extra}}
+const isRunK=k=>['easy','long','intervals','tempo','travel'].includes(k);
+// Running minutes that count for a week: what you really ran once it's over, otherwise at least what's planned.
+// So next week's plan doesn't shrink just because this week isn't finished yet.
+function weekRun(ws){const t=today(),end=addDays(ws,6);if(!DB.garmin.acts.some(isRun))return 0;if(end<t)return runMinutes(ws,end);if(ws>t)return planWeek(ws).total;return planWeek(ws).proj}
 
 function planWeek(ws){ // ws = the Sunday the week starts
- const g=mainGoal(),wl=g&&g.race?Math.floor((atNoon(weekStart(g.race))-atNoon(ws))/DAY/7)+1:null;
- let phase=!g?'Fitness':!g.race?'Base':wl<1?'Done':wl===1?'Race week':wl<=3?'Peak':wl<=9?'Build':'Base';
- // volume: from the most you ran in one of the 3 weeks before this one
- const past=[1,2,3].map(i=>runMinutes(addDays(ws,-7*i),addDays(ws,-7*i+6))),nz=past.filter(v=>v>0);
- const known=nz.length>0,base=known?Math.round(nz.reduce((a,b)=>a+b,0)/nz.length):90;
- let vol=Math.round(base*(1+rampPct()/100));
- const easier=wl!==null?(wl>3&&wl%4===0):(atNoon(ws).getTime()/DAY/7|0)%4===0;
- if(easier)vol=Math.round(base*.8);
- if(wl===2)vol=Math.round(base*.75);if(wl===1)vol=Math.round(base*.5);
- vol=Math.max(60,vol);const limit=Math.round(base*(1+rampPct()/100));
- // which days
- const avail=[0,1,2,3,4,5,6].filter(i=>S.tdays[i]);
- const nRuns=Math.min(avail.length,vol>240?5:vol>150?4:3);
- const longDay=[6,5,0].find(i=>avail.includes(i))??avail[avail.length-1];
- const runs=[longDay];
+ const t=today(),cur=ws===weekStart(t),g=mainGoal(),race=g&&g.race,rec=race?RECOV(g.km):0;
+ const toRace=date=>Math.round((atNoon(race)-atNoon(date))/DAY); // days from date to the race
+ // Weeks to race, counted so the "race week" is the 7 days that end with the race.
+ let wl=null;if(race){const rIdx=toRace(ws),rwe=toRace(addDays(ws,6));
+  wl=rIdx<0?0:rIdx<=6?(rIdx<=2?0:1):rwe<=2?1:Math.ceil((rwe-2)/7)+1}
+ const recWeek=race&&wl===0&&ws<=addDays(race,rec);
+ let phase=!g?'Fitness':!race?'Base':wl===0?(recWeek?'Recovery':'Fitness'):wl===1?'Race week':wl<=3?'Peak':wl<=9?'Build':'Base';
+ // Volume. Your usual = the average of the weeks you ran in the 3 weeks before this one.
+ const past=[1,2,3].map(i=>weekRun(addDays(ws,-7*i))),nz=past.filter(v=>v>0),known=nz.length>0;
+ const ranBefore=DB.garmin.acts.some(a=>isRun(a)&&dOf(a)<ws);
+ // Weeks off right before this one (under a quarter of your best recent week) mean you come back gently.
+ let gap=0;if(known){const hi=Math.max(...past);while(gap<2&&past[gap]<hi*.25)gap++}
+ const older=past.slice(gap).filter(v=>v>0),avg=a=>Math.round(a.reduce((x,y)=>x+y,0)/a.length);
+ const base=known?avg(gap?older:nz):0,back=[1,.7,.5][gap];
+ const limit=known?Math.round(gap?base*back:base*(1+rampPct()/100)):null;
+ const easier=race?(wl>3&&wl%4===0):(atNoon(ws).getTime()/DAY/7|0)%4===0;
+ let vol=known?limit:ranBefore?60:90;
+ if(known){if(easier)vol=Math.min(vol,Math.round(base*.8));if(wl===2)vol=Math.min(vol,Math.round(base*.75));if(wl===1||recWeek)vol=Math.min(vol,Math.round(base*.5))}
+ // Sessions: never plan more than the limit. Fewer, shorter runs for small weeks.
+ const avail=[0,1,2,3,4,5,6].filter(i=>S.tdays[i]),cap=maxWeekday();
+ const longCap=phase==='Race week'?40:150;
+ let nRuns=Math.min(avail.length,vol>240?5:vol>150?4:3),longMin=0,each=0;
+ for(;nRuns>0;nRuns--){const share=[1,.45,.55,.4,.33,.3][nRuns]; // one run alone is never most of a usual week
+  longMin=Math.max(nRuns>1?15:5,Math.min(floor5(vol*share),longCap));if(longMin>vol)longMin=Math.max(5,floor5(vol));
+  if(nRuns===1)break;
+  each=Math.min(cap,longMin,floor5((vol-longMin)/(nRuns-1)));if(each>=15)break}
+ const longDay=avail.length?[6,5,0].find(i=>avail.includes(i))??avail[avail.length-1]:null;
+ const runs=nRuns?[longDay]:[];
  while(runs.length<nRuns){let bestD=null,bestGap=-1;
-  for(const d of avail){if(runs.includes(d))continue;const gap=Math.min(...runs.map(r=>Math.min(Math.abs(r-d),7-Math.abs(r-d))));if(gap>bestGap){bestGap=gap;bestD=d}}
+  for(const d of avail){if(runs.includes(d))continue;const gp=Math.min(...runs.map(r=>Math.min(Math.abs(r-d),7-Math.abs(r-d))));if(gp>bestGap){bestGap=gp;bestD=d}}
   if(bestD===null)break;runs.push(bestD)}
  runs.sort((a,b)=>a-b);
  const hardOK=d=>Math.min(Math.abs(d-longDay),7-Math.abs(d-longDay))>=2;
- const quality=phase==='Base'||phase==='Fitness'||phase==='Done'||easier?null:(runs.find(d=>d!==longDay&&hardOK(d)&&d>=2&&d<=4)??runs.find(d=>d!==longDay&&hardOK(d))??null);
- const cap=maxWeekday(),share=runs.length<=3?.4:runs.length===4?.33:.3,longMin=Math.max(20,Math.min(Math.round(vol*share/5)*5,phase==='Race week'?40:150));
- const others=runs.filter(d=>d!==longDay),each=others.length?Math.max(20,Math.min(cap,longMin-5,Math.round((vol-longMin)/others.length/5)*5)):0;
+ const quality=phase==='Base'||phase==='Fitness'||phase==='Recovery'||easier||gap?null:(runs.find(d=>d!==longDay&&hardOK(d)&&d>=2&&d<=4)??runs.find(d=>d!==longDay&&hardOK(d))??null);
+ const others=runs.filter(d=>d!==longDay);
+ // Strength: not two days in a row, and always at least one full rest day in the week.
  const S2=strengthPerWeek(),sdays=[];
- for(const d of avail.filter(d=>!runs.includes(d)).concat(others))if(sdays.length<S2&&!sdays.some(x=>Math.abs(x-d)<2))sdays.push(d);
+ for(const d of avail.filter(d=>!runs.includes(d)).concat(others)){if(sdays.length>=S2||sdays.some(x=>Math.abs(x-d)<2))continue;
+  if(!runs.includes(d)&&new Set(runs.concat(sdays,[d])).size>=7)continue;sdays.push(d)}
+ sdays.sort((a,b)=>a-b);
  const out=[];
- for(let i=0;i<7;i++){const date=addDays(ws,i),list=[],mode=modeFor(date);
-  if(g&&g.race===date)list.push({k:'race',name:`Race day: ${g.name}`,min:0});
+ for(let i=0;i<7;i++){const date=addDays(ws,i);let list=[],notes=[],tag='';const mode=modeFor(date);
+  if(race===date)list.push({k:'race',name:`Race day: ${g.name}`,min:0});
   else if(runs.includes(i)){
-   if(i===longDay)list.push({k:'long',name:`Long run ${fmtMin(longMin)}`,min:longMin});
-   else if(i===quality)list.push(phase==='Peak'||phase==='Race week'?{k:'tempo',name:`Tempo ${fmtMin(each)}`,min:each}:{k:'intervals',name:`Intervals ${fmtMin(each)}`,min:each});
-   else list.push({k:'easy',name:`Easy run ${fmtMin(each)}`,min:each,strides:phase==='Base'&&i===others[0]})}
+   if(i===longDay)list.push(sess('long',longMin));
+   else if(i===quality)list.push(sess(phase==='Peak'||phase==='Race week'?'tempo':'intervals',each));
+   else list.push(sess('easy',each,{strides:phase==='Base'&&!gap&&i===others[0]}))}
   if(sdays.includes(i))list.push({k:'strength',name:`Strength ${sdays.indexOf(i)?'B':'A'} 30 min`,min:30});
-  // life modes
-  let note='';
-  if(mode===1){list.forEach(x=>{if(x.k!=='race'&&x.k!=='long'&&x.min>25){x.min=25;x.name=x.name.replace(/\d+ h \d+|\d+ min/,'25 min')}});note='Busy week: short sessions, the long run stays.'}
-  if(mode===2){list.splice(0,list.length,...list.filter(x=>x.k!=='race').slice(0,1).map(()=>({k:'travel',name:'Easy run or hotel-room circuit 25 min',min:25})));note='Travel: simple training.'}
-  if(mode===3||mode===4){list.length=0;note=mode===3?'Travel: training paused.':'Sick: training paused. Rest and drink plenty.'}
-  out.push({i,date,list,note})}
- return{ws,phase,wl,vol,past,known,easier,limit,days:out,goal:g}}
+  // Around the race: taper before, recovery after.
+  if(race&&date!==race){const k=toRace(date);
+   if(k===1){list=[];notes.push('Rest: the race is tomorrow.');tag='Rest before the race'}
+   else if(k>=2&&k<=3){list=list.filter(x=>x.k!=='strength').map(x=>isRunK(x.k)?sess('easy',Math.min(x.min,25)):x);notes.push(`Race in ${k} days: short and easy only.`);tag='Race taper'}
+   else if(k>=4&&k<=6){list=list.filter(x=>x.k!=='strength'||k>=5).map(x=>x.k==='long'&&x.min>40?sess('long',40):x)}
+   else if(k<0&&-k<=rec){const a=-k;tag='Race recovery';
+    if(a<=2){list=[];notes.push('Rest: recovery after the race.')}
+    else{list=list.filter(x=>x.k!=='strength'||a>4).map(x=>isRunK(x.k)?sess('easy',Math.min(x.min,30)):x);notes.push('Recovery after the race: easy running only.')}}}
+  // Life modes
+  if(mode===1){list=list.map(x=>x.k!=='race'&&x.k!=='long'&&x.min>25?(isRunK(x.k)?sess(x.k,25):{...x,min:25,name:x.name.replace(/\d+ min/,'25 min')}):x);notes.push('Busy week: short sessions, the long run stays.');tag='Busy week'}
+  if(mode===2){list=list.some(x=>x.k==='race')?list.filter(x=>x.k==='race'):list.slice(0,1).map(()=>({k:'travel',name:'Easy run or hotel-room circuit 25 min',min:25}));notes.push('Travel: simple training.');tag='Travel'}
+  if(mode===3||mode===4){list=list.filter(x=>x.k==='race');notes.push(mode===3?'Travel: training paused.':'Sick: training paused. Rest and drink plenty.');tag=mode===3?'Travel':'Sick'}
+  const ret=!mode&&returnFor(date);
+  if(ret){list=list.map(x=>isRunK(x.k)?sess('easy',Math.max(15,Math.min(30,floor5(x.min*.6)))):x.k==='strength'?{...x,name:x.name.replace(/30 min/,'· light 20 min'),min:20,light:true}:x);
+   notes.push(ret.m===4?'Easing back in after being sick: easy and short. Stop if you feel unwell.':'Easing back in after your break: easy and short.');tag='Easing back in'}
+  out.push({i,date,list,note:notes.join(' '),tag})}
+ // This week: if you've already run more than planned, trim the runs still to come so the week stays under the limit.
+ const runMin=d=>d.list.filter(x=>isRunK(x.k)).reduce((s,x)=>s+x.min,0);
+ let actual=0,proj=0,over=false;
+ if(cur){const doneBefore=runMinutes(ws,addDays(t,-1)),ranToday=runMinutes(t,t);actual=doneBefore+ranToday;
+  const rest=out.filter(d=>d.date>t||(d.date===t&&!ranToday));
+  if(known){let budget=limit-actual,want=rest.reduce((s,d)=>s+runMin(d),0);
+   if(actual>limit)over=true;
+   if(want>budget){const f=Math.max(0,budget)/want;
+    for(const d of rest){const before=runMin(d);if(!before)continue;
+     d.list=d.list.map(x=>{if(!isRunK(x.k))return x;const m=floor5(x.min*f);return m>=15?(x.k==='travel'?x:sess(x.k==='intervals'||x.k==='tempo'?'easy':x.k,m)):null}).filter(Boolean);
+     d.note=[d.note,over?'You\'ve already run more than this week\'s limit, so this run is taken out.':'Shortened to keep this week under your limit.'].filter(Boolean).join(' ');d.tag=over?'Over the weekly limit':'Shortened for the limit'}}}
+  proj=actual+rest.reduce((s,d)=>s+runMin(d),0)}
+ const total=out.reduce((s,d)=>s+runMin(d),0);
+ return{ws,phase,wl,vol,past,known,ranBefore,gap,base,back,easier,limit,days:out,goal:g,total,proj,actual,over,nTrain:avail.length,recWeek}}
 
 // Today's sessions after readiness. Safety beats the plan.
 function todayPlan(){const w=planWeek(weekStart(today())),d0=w.days[new Date().getDay()],r=readiness();
@@ -1067,7 +1149,7 @@ function doneOn(date,x){const v=(DB.done||{})[date+':'+x.k];if(v===1)return true
  const m=DB.garmin.acts.filter(a=>dOf(a)===date&&fits(x,a)).reduce((t,a)=>t+a.min,0);
  return m>0&&(!x.min||m>=x.min*.7)}
 // Today's sessions everywhere (week strip, Plan) come from todayPlan, so they always match the main card.
-const withToday=d=>{if(d.date!==today())return d;const tp=todayPlan();return{...d,list:tp.list,note:[d.note,tp.adj].filter(Boolean).join(' ')}};
+const withToday=d=>{if(d.date!==today())return d;const tp=todayPlan();return{...d,list:tp.list,note:[d.note,tp.adj].filter(Boolean).join(' '),tag:tp.adj?'Adjusted for today':d.tag}};
 const STEPS={
  easy:x=>[['10 min','Warm-up: brisk walk, then very easy jog. Leg swings.'],[`${x.min-15} min`,'Easy running. You should be able to talk in full sentences.'+(x.strides?' Finish with 6×20 s strides, walking back between.':'')],['5 min','Cool-down walk, calf and hip stretches.']],
  long:x=>[['10 min','Very easy start.'],[`${x.min-15} min`,'Steady and relaxed, same effort all the way. Drink every 20 min if it\'s warm.'],['5 min','Walk, then stretch calves, hamstrings and hips.']],
@@ -1170,7 +1252,7 @@ document.addEventListener('click',e=>{
  if(d.act==='gocheck'){go('checkin');return}
  if(d.act==='stillsore'){const lp=lastPain();if(lp){S.dots=lp.dots.map(x=>({...x}));S.sel=0;S.side=S.dots[0].side;S.sent=false;S.max=false;S.miss=false}go('checkin');return}
  if(d.act==='paingone'){S.dots=[];sendCheckin(true);keep(()=>{});return}
- if(d.pd!==undefined){S.wk=0;S.day=+d.pd;go('plan');return}
+ if(d.pd!==undefined){S.wk=0;S.day=+d.pd;S.planFor=today();go('plan');return}
  if(d.act==='csend'){ask($('chatin').value);return}
  if(d.act==='closechat'){S.chat=null;render();return}
  if(d.pg!==undefined){S.pg=d.pg;render();$('view').scrollTop=0;return}
@@ -1208,12 +1290,12 @@ document.addEventListener('click',e=>{
   if(S.gi<0)S.goals.push({...g,sub:'New goal · '+T.coach.n+' is building a plan for it',pct:0,st:'New'});else Object.assign(S.goals[S.gi],g);
   S.set='main';S.notice=`Saved "${esc(g.name)}". The plan was rebuilt.`;sync('Plan rebuilt for your goals: 14 future sessions updated',false)}
  if(d.act==='gdel'){const n=S.goals[S.gi].name;S.goals.splice(S.gi,1);S.set='main';S.notice=`Deleted "${esc(n)}".`;sync('Goal removed: 8 future sessions updated',false)}
- if(d.day)S.day=+d.day;
+ if(d.day)S.day=S.day===+d.day?-1:+d.day;
  if(d.wk){S.wk=Math.max(-1,Math.min(1,S.wk+(+d.wk)));}
  if(d.sess!==undefined){S.sess=+d.sess;S.sheet=true}
  if(d.seg)S[d.seg]=+d.i;
  if(d.tog){const x=S.dots[S.sel];if(x)x[d.tog]=!x[d.tog]}
- if(d.mode&&+d.mode!==S.mode){S.mode=+d.mode;sync(MODESYNC[S.mode],false)}
+ if(d.mode)setMode(+d.mode);
  if(d.sw)S.tg[d.sw]=!S.tg[d.sw];
  if(d.td){S.tdays[+d.td]=S.tdays[+d.td]?0:1;sync(`Training days changed: ${S.tdays[+d.td]?'sessions can use':'sessions moved off'} ${days[+d.td]}`,false)}
  if(d.goal){S.gi=+d.goal;const g=S.goals[S.gi];S.gd=g?{name:g.name,type:g.type,target:g.target,date:g.date,main:g.main}:{name:'',type:0,target:'',date:'',main:0};S.set='goal';S.notice=''}
@@ -1225,11 +1307,10 @@ document.addEventListener('input',e=>{const el=e.target;
  if(el.dataset.gf&&S.gd)S.gd[el.dataset.gf]=el.value;
  if(el.dataset.mname)T[el.dataset.mname].n=el.value||T[el.dataset.mname].n;
  if(el.dataset.cfg==='hnotes')S.cfg.hnotes=el.value;
- if('until' in el.dataset)S.until=el.value;
  save()});
 document.addEventListener('change',e=>{const el=e.target,k=el.dataset.cfg;
  if(k&&k!=='hnotes'&&el.value){S.cfg[k]=el.value;keep(()=>{if(SYNCK[k])sync(`Training hours now ${S.cfg.start}–${S.cfg.end}: 6 future sessions re-planned`,false)})}
- if('until' in el.dataset)sync(`Life mode now runs until ${el.value}: affected sessions updated`);
+ if('until' in el.dataset&&el.value){const e=activeMode();if(e){e.until=el.value<today()?today():el.value;keep(()=>sync(`Life mode now runs until ${fmtDate(e.until)}: affected sessions updated`,false))}}
  if(el.dataset.photo&&el.files[0]){const k=el.dataset.photo,r=new FileReader();r.onload=()=>{T[k].photo=r.result;keep(()=>{})};r.readAsDataURL(el.files[0])}
  if(el.dataset.restore&&el.files[0]){const f=el.files[0];f.text().then(t=>{try{apply(JSON.parse(t));loadToday();S.cfg.restored=`Restored from ${f.name}: ${DB.checkins.length} check-ins and your settings.`}catch(_){S.cfg.restored=`${f.name} isn't a Coach backup, so nothing was changed.`}S.cfg.backup='';keep(()=>{})})}});
 document.addEventListener('keydown',e=>{if(e.target.id==='chatin'&&e.key==='Enter'){e.preventDefault();ask(e.target.value)}});
