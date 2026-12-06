@@ -121,7 +121,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:30px}
 .flag{border-radius:14px;padding:10px 12px;margin-top:10px;font-size:13.5px;line-height:1.35}
 .flag.amb{background:var(--ambsoft)}.flag.red{background:var(--redsoft)}.flag.gn{background:var(--gosoft)}
 .flag b{display:block;margin-bottom:2px}
-.hero{padding:16px}.hurt{display:block;width:100%;margin-top:10px;border:1px solid var(--line);background:var(--scr);color:var(--ink);border-radius:14px;min-height:44px;font:600 15px/1 inherit;font-family:inherit;cursor:pointer}.painrow{gap:10px;align-items:center}
+.hero{padding:16px}.btn.donebtn{margin:0;flex:1;background:var(--gosoft);color:var(--go)}.donebtn small{font-size:12px;font-weight:500;margin-left:8px;opacity:.8}.painask{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.hurt{display:block;width:100%;margin-top:10px;border:1px solid var(--line);background:var(--scr);color:var(--ink);border-radius:14px;min-height:44px;font:600 15px/1 inherit;font-family:inherit;cursor:pointer}.painrow{gap:10px;align-items:center}
 .hrd{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:0 0 12px;font:600 14px/1.3 inherit;font-family:inherit;color:var(--ink);cursor:pointer;text-align:left}
 .hrd i{width:10px;height:10px;border-radius:50%;background:var(--busy);flex:none}.hrd.gn i{background:var(--go)}.hrd.amb i{background:var(--amb)}.hrd.red i{background:var(--red)}
 .prow{width:100%;border:0;background:none;padding:12px 0;font:inherit;color:var(--ink);text-align:left;cursor:pointer;border-bottom:1px solid var(--line)}.prow:last-child{border-bottom:0}
@@ -345,6 +345,8 @@ function overall(dots){
  if(dots.filter(d=>d.pain>=4).length>=3)return{c:'red',h:'Red flag: rest day',t:'Three or more painful spots today. Take a rest day and check in again tomorrow.'};
  const a=dots.map(advice);return a.find(x=>x.c==='red')||a.find(x=>x.c==='amb')||a[0]}
 
+// The fallback when the app can't read the clipboard: paste the Shortcut's text by hand.
+const pasteBox=()=>`<div class="gh">Paste the Shortcut's data</div><div class="grp" style="margin-bottom:10px"><textarea id="gtext" placeholder="Touch and hold here, then Paste"></textarea><button class="sr" data-act="gtext" style="color:var(--acc);font-weight:600">Load pasted data</button></div>`;
 function hdr(t,sub){return `${sub?`<div class="hd" style="margin-top:4px"><div class="dt">${sub}</div>${gb()}</div><h2 class="lt">${t}</h2>`:`<div class="hd" style="margin:8px 0 14px"><h2 class="lt" style="margin:0">${t}</h2>${gb()}</div>`}`}
 const gb=()=>`<button class="gear" data-act="settings" aria-label="Settings">${gear}</button>`;
 function msg(k,txt,when){return `<button class="c tap row" data-chat="${k}" style="display:flex;align-items:flex-start">${face(k)}<div class="grow"><div class="row"><span class="b grow">${esc(T[k].n)} · <span class="m" style="font-weight:500">${T[k].r}</span></span>${when?`<span class="m">${when}</span>`:''}</div><div style="font-size:14px">${txt}</div></div></button>`}
@@ -372,12 +374,13 @@ today:()=>{const tp=todayPlan(),w=planWeek(weekStart(today())),hr=new Date().get
 return `${hdr(hr<12?'Good morning, Noam':hr<18?'Good afternoon, Noam':'Good evening, Noam',new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}).toUpperCase())}
 ${heroCard(tp)}
 ${S.gmsg&&S.view==='today'?`<div class="flag ${S.gok?'gn':'amb'}" style="margin:0 0 10px">${esc(S.gmsg)}</div>`:''}
+${S.gpaste&&S.view==='today'?pasteBox():''}
 <div class="st">This week</div>
 ${weekCard(w)}
 <button class="c tap row" data-tab="team" style="gap:12px;margin-top:6px">${face('coach',36)}<span class="grow b">Ask your coach</span><span class="chev">›</span></button>
 ${garminLine()}`},
 
-plan:()=>{const ws=addDays(weekStart(today()),7*S.wk),w=planWeek(ws),d=w.days[S.day],g=w.goal;
+plan:()=>{const ws=addDays(weekStart(today()),7*S.wk),w=planWeek(ws),d=withToday(w.days[S.day]),g=w.goal;
 const phases=['Base','Build','Peak','Race week'],pi=phases.indexOf(w.phase);
 const actual=runMinutes(ws,addDays(ws,6)),last=w.past[0],limit=w.limit;
 const shown=S.wk===0?Math.max(actual,w.vol):w.vol,pct=last?Math.round((shown/last-1)*100):null,over=w.known&&shown>limit;
@@ -424,6 +427,8 @@ ${glanceCard(src)}
 <div class="c" style="padding:0 16px">${PG.map(([k,n,d])=>`<button class="row prow" data-pg="${k}"><span class="grow"><span class="b">${n}</span><br><span class="m">${d}</span></span><span class="chev">›</span></button>`).join('')}</div>`},
 
 team:()=>`${backToday}${hdr('Your coach team')}
+<span class="sample">Coming in step 6 · examples only</span>
+<div class="m" style="margin:-4px 0 12px">Your AI coach team isn't built yet. Until then, the debrief, messages and chat answers on this page are made-up examples of what it will look like, not advice about you.</div>
 <div class="q" style="margin-top:0">Tap someone to chat</div>
 <div class="strip">${Object.keys(T).map(k=>`<button data-chat="${k}">${face(k,52)}<span>${esc(T[k].n)}</span><span class="m" style="font-size:11px">${T[k].r}</span></button>`).join('')}</div>
 <div class="st">Weekly debrief</div>
@@ -453,7 +458,7 @@ return `<div class="sheetbg" data-act="close"></div><div class="sheet" role="dia
 <div class="m">Today</div><div class="lt" style="font-size:26px;margin:2px 0 6px">${esc(x.name)}</div>
 <ol class="steps">${st.map(([a,b])=>`<li><b>${a}</b><span>${b}</span></li>`).join('')}</ol>
 <div class="c" style="margin-top:14px"><div class="b">Why this session</div><div class="m" style="color:var(--ink)">${esc(WHY[x.k])}${tp.adj?' '+esc(tp.adj):''}</div></div>
-${done?'<div class="notice">Done. Nice work.</div>':`<button class="btn" data-act="done">Mark as done</button>`}
+${done?`<div class="notice row"><span class="grow">Done. Nice work.</span><button class="lnk" data-act="undone" data-n="${S.sess}">Undo</button></div>`:`<button class="btn" data-act="done" data-n="${S.sess}">Mark as done</button>`}
 <a class="btn sec" style="margin-top:8px" href="https://calendar.google.com/calendar/r/day/${dt.getFullYear()}/${dt.getMonth()+1}/${dt.getDate()}" target="_blank" rel="noopener">Open this day in Google Calendar</a></div>`}
 
 /* ---------- Body trends ----------
@@ -674,7 +679,7 @@ ${C.gconn?`<div class="gh">Calendars to read</div><div class="grp">${Object.keys
 if(P==='garmin'){const l=latestDay();return `${back}<h2 class="lt">Garmin and data</h2>
 <div class="grp"><div class="sr"><span class="grow">Garmin<br><span class="m">${l?`Last data: ${fmtDate(l.date)}, loaded ${new Date(l.synced).toTimeString().slice(0,5)}`:'No data loaded yet'}</span></span><button class="mini" data-act="gpaste">Load now</button></div>${rt('sc','Morning Shortcut runs at')}</div>
 ${S.gmsg?`<div class="notice"${S.gok?'':' style="background:var(--ambsoft)"'}>${esc(S.gmsg)}</div>`:''}
-${S.gpaste?`<div class="gh">Paste the Shortcut's data</div><div class="grp"><textarea id="gtext" placeholder="Touch and hold here, then Paste"></textarea><button class="sr" data-act="gtext" style="color:var(--acc);font-weight:600">Load pasted data</button></div>`:''}
+${S.gpaste?pasteBox():''}
 <div class="gf">Each morning the Coach Shortcut on your iPhone fetches the last 4 weeks of sleep, HRV, resting heart rate and Body Battery, your VO2 max, and your recent workouts with heart-rate zones, training load and running cadence, and copies them. Open the app and tap Load. ${DB.garmin.acts.length?`${DB.garmin.acts.length} activit${DB.garmin.acts.length>1?'ies':'y'} saved.`:''}</div>
 <div class="grp" style="margin-top:14px"><a class="sr" style="color:var(--acc);font-weight:600;text-decoration:none" href="https://github.com/noamsegev/project_1-fitness-coach/blob/main/docs/garmin-shortcut.md" target="_blank" rel="noopener">How to set up the Shortcut ›</a></div>`}
 if(P==='inj')return `${back}<h2 class="lt">Injuries and health</h2>
@@ -877,9 +882,10 @@ function importGarmin(text){
  for(const k of Object.keys(DB.garmin.vo2))if(k<cut)delete DB.garmin.vo2[k];
  const day=DB.garmin.days[date]||{},n=['sleepScore','hrv','bb','rhr'].filter(f=>day[f]!==null&&day[f]!==undefined).length;
  const hist=Object.keys(days).filter(k=>k<date).length,bad=partProblems(d),v=vo2Now();
- return `${bad.length?`Garmin didn't answer for: ${bad.join(', ')}. `:''}Garmin data for ${fmtDate(date)} loaded: ${n} of 4 readings${hist?`, plus ${hist} earlier day${hist>1?'s':''}`:''}${acts.length?` and ${acts.length} activit${acts.length>1?'ies':'y'}`:''}${v?`. VO2 max ${v.v}`:''}.`}
+ if(date<today())return{ok:false,msg:`This Garmin data is from ${fmtDate(date)}, not today, so today's readiness can't use it yet. Run the Coach Shortcut again this morning, then tap Load.`};
+ return{ok:!bad.length&&n>0,msg:`${bad.length?`Garmin didn't answer for: ${bad.join(', ')}. `:''}${n?'':'Your watch may not have sent last night\'s data yet: open Garmin Connect, let it sync, then run the Shortcut again. '}Garmin data for ${fmtDate(date)} loaded: ${n} of 4 readings${hist?`, plus ${hist} earlier day${hist>1?'s':''}`:''}${acts.length?` and ${acts.length} activit${acts.length>1?'ies':'y'}`:''}${v?`. VO2 max ${v.v}`:''}.`}}
 async function pasteGarmin(){
- try{if(!navigator.clipboard||!navigator.clipboard.readText)throw new Error('no clipboard');const t=await navigator.clipboard.readText();S.gmsg=importGarmin(t);S.gok=true}
+ try{if(!navigator.clipboard||!navigator.clipboard.readText)throw new Error('no clipboard');const t=await navigator.clipboard.readText();const r=importGarmin(t);S.gmsg=r.msg;S.gok=r.ok;S.gpaste=false}
  catch(e){S.gok=false;S.gmsg=e.message==='no clipboard'||e.name==='NotAllowedError'?'The app couldn\'t read the clipboard. Paste the data into the box below instead.':e.message;S.gpaste=true}
  keep(()=>{})}
 const latestDay=()=>{const k=Object.keys(DB.garmin.days).sort().pop();return k?DB.garmin.days[k]:null};
@@ -1001,48 +1007,86 @@ function todayPlan(){const w=planWeek(weekStart(today())),d0=w.days[new Date().g
  if(y&&d0.list.some(x=>x.k==='intervals'||x.k==='tempo')){d={...d0,list:d0.list.map(x=>x.k==='intervals'||x.k==='tempo'?{k:'easy',name:`Easy run ${fmtMin(x.min)}`,min:x.min}:x)};
   yAdj=`Yesterday's ${y.name} was a hard session, so today's quality run is easy instead. Two hard days in a row is a common injury cause.`}
  if(!r||r.c==='gn')return{...d,adj:yAdj};
- const list=d.list.map(x=>{if(x.k==='race'||x.k==='strength'&&r.c!=='red')return x;
-  if(r.c==='red')return{k:'mobility',name:'Mobility 20 min',min:20};
-  if(['easy','long','intervals','tempo','travel'].includes(x.k)){const m=Math.max(20,Math.round(x.min*.7/5)*5);return{k:'easy',name:`Easy run ${fmtMin(m)}`,min:m}}return x});
- return{...d,list,adj:r.c==='red'?'Readiness is red, so today is mobility only.':'Readiness is amber, so today is shorter and easy.'}}
+ if(r.c==='red'){const list=d.list.map(x=>x.k==='race'?x:{k:'mobility',name:'Mobility 20 min',min:20}).filter((x,i,a)=>x.k!=='mobility'||a.findIndex(y=>y.k==='mobility')===i);
+  return{...d,list,adj:[yAdj,r.pain&&!r.body?(r.pain.carry?'A recent pain red flag still counts until you answer "Still sore?" below, so today is mobility only.':'Your pain report has a red flag, so today is mobility only.'):'Readiness is red, so today is mobility only.'].filter(Boolean).join(' ')}}
+ // Amber. Tiredness (Garmin) makes everything shorter and easier. A sore spot changes the sessions that would load it.
+ let list=d.list,adj=[yAdj];
+ if(r.body){list=list.map(x=>{if(x.k==='race')return x;
+  if(x.k==='strength')return{...x,name:x.name.replace(/30 min/,'· light 20 min'),min:20,light:true};
+  if(RUNK.includes(x.k)){const m=Math.max(20,Math.round(x.min*.7/5)*5);return{k:'easy',name:`Easy run ${fmtMin(m)}`,min:m}}return x});
+  adj.push('Readiness is amber, so today is shorter and easy.')}
+ if(r.pain){const e=painEase(list,r.pain);list=e.list;if(e.adj)adj.push(e.adj)}
+ return{...d,list,adj:adj.filter(Boolean).join(' ')}}
+const RUNK=['easy','long','intervals','tempo','travel'];
+/* Pain and the plan. Today's pain report wins. With no report today, a sore spot from the last 2 days
+   keeps easing the plan until you answer "Still sore?" on Today. Mild spots (green) don't change anything. */
+function lastPain(){const t=today();if(DB.checkins.some(c=>c.date===t))return null;
+ const c=DB.checkins.filter(c=>c.date<t&&c.date>=addDays(t,-2)&&c.dots.some(d=>d.pain>=3||d.sharp||d.worse)).pop();
+ return c?{...c,dots:c.dots.filter(d=>d.pain>=3||d.sharp||d.worse)}:null}
+function painNow(){const c=DB.checkins.find(x=>x.date===today());
+ if(c)return c.dots.length?{dots:c.dots,c:c.level||overall(c.dots).c,carry:false}:null;
+ const p=lastPain();return p?{dots:p.dots,c:p.level||overall(p.dots).c,carry:true,date:p.date}:null}
+const spotNames=dots=>[...new Set(dots.map(d=>region(d.x,d.y,d.side).name.toLowerCase()))].join(' and ');
+// Amber pain: follow the advice each sore spot shows (see R above), so the screen and the plan always agree.
+const UPPER=['shoulder','upperarm','elbow','forearm','hand','upperback','neck'],SHORT=['hip','glute','knee','bknee','foot'];
+function painEase(list,pn){const sore=pn.dots.filter(d=>advice(d).c!=='gn').map(d=>region(d.x,d.y,d.side).k);if(!sore.length)return{list};
+ const legs=sore.filter(k=>!UPPER.includes(k)),did=new Set();
+ list=list.map(x=>{if(x.k==='race')return x;
+  if(RUNK.includes(x.k)&&legs.length){
+   if(sore.includes('shin')){did.add('your run is swapped for cycling or walking');return{k:'cross',name:'Bike or walk 30 min',min:30}}
+   const cap=legs.some(k=>SHORT.includes(k))?30:Math.max(20,Math.round(x.min*.7/5)*5),m=Math.min(x.min,cap);
+   did.add(`your run is easy${m<x.min?` and cut to ${fmtMin(m)}`:''}, on flat ground`);return{k:'easy',name:`Easy run ${fmtMin(m)}`,min:m}}
+  if(x.k==='strength'){
+   if(sore.includes('lowerback')){did.add('strength is swapped for gentle mobility');return{k:'mobility',name:'Mobility 20 min',min:20}}
+   if(sore.some(k=>UPPER.includes(k))){did.add('strength is legs and core only');return{...x,name:x.name.replace(/Strength/,'Strength (legs and core)'),legs:true}}}
+  return x});
+ const who=`your ${spotNames(pn.dots.filter(d=>advice(d).c!=='gn'))}`;
+ return{list,adj:did.size?`Eased for ${who}: ${[...did].join(', ')}.`:`${who.replace(/^./,c=>c.toUpperCase())} is sore. Today's sessions don't load it, so they stay. Stop if it hurts.`}}
 // Does this Garmin activity count as the planned session x?
-const fits=(x,a)=>x.k==='strength'?/strength/i.test(a.type):x.k==='mobility'?/yoga|mobility|stretch/i.test(a.type):isRun(a);
+const fits=(x,a)=>x.k==='strength'?/strength/i.test(a.type):x.k==='mobility'?/yoga|mobility|stretch/i.test(a.type):x.k==='cross'?/cycl|bik|walk|hik|elliptical/i.test(a.type):isRun(a);
 // "This week" strip on Today: one icon per planned session, coloured by status, with a label and a legend.
 const WIC={run:'<path d="M13.5 5.5a1.5 1.5 0 1 0 0-.01M9 20l2.5-5 3 2.5V21M6 12l3-3.5 4 .5 2.5 3.5H19M11.5 15l1-6"/>',
  speed:'<path d="M13 2 5 13h6l-1 9 8-11h-6z"/>',gauge:'<path d="M4 17a8 8 0 1 1 16 0M12 17l4-5"/>',
  gym:'<path d="M6 7v10M3 9.5v5M18 7v10M21 9.5v5M6 12h12"/>',stretch:'<path d="M12 4.5a1.5 1.5 0 1 0 0-.01M5 10l7 2 7-2M12 12v3l-4 6M12 15l4 6"/>',
  race:'<path d="M5 21V4h11l-2 4 2 4H5"/>',rest:'<path d="M19 14.5A7.5 7.5 0 1 1 9.5 5 6 6 0 0 0 19 14.5z"/>'};
-const WK={easy:['run','Easy'],long:['run','Long'],intervals:['speed','Speed'],tempo:['gauge','Tempo'],strength:['gym','Strength'],mobility:['stretch','Stretch'],travel:['run','Easy'],race:['race','Race']};
+const WK={easy:['run','Easy'],long:['run','Long'],intervals:['speed','Speed'],tempo:['gauge','Tempo'],strength:['gym','Strength'],mobility:['stretch','Stretch'],travel:['run','Easy'],race:['race','Race'],cross:['run','Bike/walk']};
 const wsvg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${WIC[k]}</svg>`;
-function weekCard(w){const t=today();
- const cols=w.days.map(d=>{const has=d.list.length,done=has&&d.list.every(x=>doneOn(d.date,x)),past=d.date<t;
+function weekCard(w){const t=today(),wd=w.days.map(withToday);
+ const cols=wd.map(d=>{const has=d.list.length,done=has&&d.list.every(x=>doneOn(d.date,x)),past=d.date<t;
   const st=!has?'rest':done?'done':past?'miss':'plan',ks=d.list.slice(0,2).map(x=>WK[x.k]||['run','Run']);
   const lbl=has?ks.map(k=>k[1]).join(' + '):'Rest',say=has?`${d.list.map(x=>x.name).join(' and ')}, ${done?'done':past?'missed':'planned'}`:'Rest day';
   return `<button class="wd${d.date===t?' now':''}" data-pd="${d.i}" aria-label="${days[d.i]} ${atNoon(d.date).getDate()}: ${esc(say)}"><span class="dn">${days[d.i][0]}</span><span class="num">${atNoon(d.date).getDate()}</span>
 <span class="wi w-${st}${ks.length>1?' two':''}">${has?ks.map(k=>wsvg(k[0])).join(''):wsvg('rest')}${done?'<b class="tick">✓</b>':''}</span><span class="wl">${has&&ks.length>1?ks.map(k=>k[1].slice(0,3)).join('+'):lbl}</span></button>`}).join('');
- const nd=w.days.filter(d=>d.list.length&&d.list.every(x=>doneOn(d.date,x))).length,np=w.days.filter(d=>d.list.length).length;
+ const nd=wd.filter(d=>d.list.length&&d.list.every(x=>doneOn(d.date,x))).length,np=wd.filter(d=>d.list.length).length;
  return `<div class="c"><div class="week">${cols}</div>
 <div class="wleg"><span><i style="background:var(--go)"></i>Done</span><span><i style="background:var(--accsoft);box-shadow:inset 0 0 0 1px var(--acc)"></i>Planned</span><span><i style="border:1.5px dashed var(--mute)"></i>Missed</span><span><i style="box-shadow:inset 0 0 0 1px var(--line)"></i>Rest</span></div>
 <div class="m" style="margin-top:8px">${nd} of ${np} done this week. Tap a day for details.</div></div>`}
-function doneOn(date,x){if((DB.done||{})[date+':'+x.k])return true;
- return DB.garmin.acts.some(a=>a.start.slice(0,10)===date&&fits(x,a))}
+/* Done: you tapped Mark done, or Garmin shows matching workouts that day adding up to 70% or more of the
+   planned time (a 10-minute jog doesn't tick off a 45-minute run). Tapping Undo overrides both. */
+function doneOn(date,x){const v=(DB.done||{})[date+':'+x.k];if(v===1)return true;if(v===-1)return false;
+ const m=DB.garmin.acts.filter(a=>dOf(a)===date&&fits(x,a)).reduce((t,a)=>t+a.min,0);
+ return m>0&&(!x.min||m>=x.min*.7)}
+// Today's sessions everywhere (week strip, Plan) come from todayPlan, so they always match the main card.
+const withToday=d=>{if(d.date!==today())return d;const tp=todayPlan();return{...d,list:tp.list,note:[d.note,tp.adj].filter(Boolean).join(' ')}};
 const STEPS={
  easy:x=>[['10 min','Warm-up: brisk walk, then very easy jog. Leg swings.'],[`${x.min-15} min`,'Easy running. You should be able to talk in full sentences.'+(x.strides?' Finish with 6×20 s strides, walking back between.':'')],['5 min','Cool-down walk, calf and hip stretches.']],
  long:x=>[['10 min','Very easy start.'],[`${x.min-15} min`,'Steady and relaxed, same effort all the way. Drink every 20 min if it\'s warm.'],['5 min','Walk, then stretch calves, hamstrings and hips.']],
  intervals:x=>{const n=Math.max(4,Math.min(8,Math.round((x.min-20)/5)));return[['10 min','Easy jog, then 4 short pick-ups.'],[`${n}×3 min`,`Fast but controlled (about 5K effort), 2 min easy jog between. ${n} rounds.`],['5–10 min','Easy jog and walk.']]},
  tempo:x=>[['10 min','Easy jog.'],[`${Math.max(10,x.min-20)} min`,'Comfortably hard: race effort, you can say a few words.'],['10 min','Easy jog and walk.']],
- strength:()=>[['5 min','Warm-up: squats, lunges, arm circles.'],['20 min','3 rounds: split squats, single-leg deadlift, calf raises, side plank, glute bridge.'],['5 min','Stretch.']],
+ strength:x=>x.light?[['5 min','Warm-up: squats, lunges, arm circles.'],['12 min','2 easy rounds: split squats, calf raises, side plank, glute bridge. Stop well before it gets hard.'],['3 min','Stretch.']]
+  :[['5 min','Warm-up: squats, lunges, arm circles.'],['20 min',x.legs?'3 rounds: split squats, single-leg deadlift, calf raises, glute bridge, dead bug. Nothing that loads the sore spot.':'3 rounds: split squats, single-leg deadlift, calf raises, side plank, glute bridge.'],['5 min','Stretch.']],
+ cross:()=>[['30 min','Easy cycling, or a brisk walk on flat ground. Stop if the sore spot hurts.']],
  mobility:()=>[['20 min','Gentle: cat-cow, hip openers, ankle circles, foam roll. Nothing that hurts.']],
  travel:()=>[['25 min','Easy run, or 4 rounds of squats, push-ups, lunges and plank in your room.']],
  race:()=>[['Before','Easy 10 min jog and a few strides. Start slower than you want to.'],['After','Walk 10 min, eat and drink within an hour.']]};
-const WHY={easy:'Builds your aerobic base, the engine for everything else.',long:'The key run of the week: it builds endurance for race day.',intervals:'Raises your speed so race pace feels easier.',tempo:'Practises holding race effort.',strength:'Strong hips and calves protect you from running injuries.',mobility:'Keeps you moving while your body recovers.',travel:'Keeps the habit going without needing anything.',race:'The day you trained for.'};
+const WHY={easy:'Builds your aerobic base, the engine for everything else.',long:'The key run of the week: it builds endurance for race day.',intervals:'Raises your speed so race pace feels easier.',tempo:'Practises holding race effort.',strength:'Strong hips and calves protect you from running injuries.',mobility:'Keeps you moving while your body recovers.',travel:'Keeps the habit going without needing anything.',race:'The day you trained for.',cross:'Keeps your fitness while the sore spot rests from running.'};
 
 /* Readiness: a simple, explainable traffic light. Each reason that fires is shown to you.
    Red: HRV status low or poor, sleep score under 45, Body Battery under 25, resting HR 7+ above your
-        7-day average, or today's check-in had a pain red flag.
+        7-day average, or a pain red flag (today's report, or one from the last 2 days you haven't answered "Still sore?" for).
    Amber: HRV unbalanced, sleep score under 60, under 6 h sleep, Body Battery under 50,
         resting HR 4+ above average, low energy after a bad night (check-in), load balance above 1.5,
-        or your last run's cadence 5%+ below your normal for that kind of run.
+        or your last run's cadence 5%+ below your normal for that kind of run, or a sore spot that needs the plan eased.
    "Your average" for resting HR is the 7 days before today, from the history the Shortcut loads. */
 function readiness(){const g=DB.garmin.days[today()]||null,c=DB.checkins.find(x=>x.date===today());
  const red=[],amb=[];
@@ -1055,31 +1099,38 @@ function readiness(){const g=DB.garmin.days[today()]||null,c=DB.checkins.find(x=
   if(g.rhr!==null&&rb!==null){if(g.rhr-rb>=7)red.push('resting heart rate is well above normal');else if(g.rhr-rb>=4)amb.push('resting heart rate is up')}}
  const L=loadStats();if(L&&L.ratio!==null&&L.ratio>1.5)amb.push(`your training load jumped to ${L.ratio}× your 4-week normal`);
  const cc=cadenceCheck();if(cc&&cc.pct>=.05)amb.push(`your cadence on ${fmtDate(dOf(cc.last)).split(' ')[0]}'s run was ${cc.drop} steps a minute below your normal (often tiredness, or protecting a sore spot)`);
- if(c&&c.level==='red')red.push('your check-in has a pain red flag');
- else if(c&&c.energy===0&&c.sleep===0)amb.push('low energy after a bad night');
- if(!g&&!c&&!amb.length)return null;
+ // body = tiredness reasons from Garmin. Pain is kept apart, because it changes only the sessions that load the sore spot.
+ const body=red.length+amb.length>0,pn=painNow();let pain=null;
+ if(pn&&pn.c!=='gn'){const w=spotNames(pn.dots);pain=pn;
+  if(pn.c==='red')red.push(pn.carry?`your ${w} had a red flag ${pn.date===addDays(today(),-1)?'yesterday':'recently'}, and you haven't said it's better`:'your pain report has a red flag');
+  else amb.push(pn.carry?`your ${w} was sore ${pn.date===addDays(today(),-1)?'yesterday':'recently'}`:`your ${w} is sore`)}
+ if(!g&&!c&&!amb.length&&!red.length)return null;
  const why=a=>a.join(', ').replace(/^./,x=>x.toUpperCase())+'.';
- if(red.length)return{c:'red',light:'REST',h:'Rest or recover',t:why(red)+' Today is for easy movement only.',g};
- if(amb.length)return{c:'amb',light:'EASY',h:'Take it easy',t:why(amb)+' Keep today\'s session short and easy.',g};
+ if(red.length)return{c:'red',light:'REST',h:'Rest or recover',t:why(red)+' Today is for easy movement only.',g,body,pain};
+ if(amb.length)return{c:'amb',light:'EASY',h:'Take it easy',t:why(amb)+(body?' Keep today\'s session short and easy.':' Today\'s plan is eased around it.'),g,body,pain};
  return{c:'gn',light:'GO',h:'Ready to train',t:g?'Sleep, HRV, Body Battery and training load look normal. Train as planned.':'Your check-in looks good. Train as planned.',g}}
 /* Today's main card: readiness on top, then today's session with one tap to mark it done. */
 function heroCard(tp){const r=readiness(),t=today(),[x,...more]=tp.list,g=r&&r.g;
  const st=(l,v,sub)=>`<div class="stat"><span class="m">${l}</span><b>${v}</b><span class="m">${sub}</span></div>`;
  const rd=r?`<button class="hrd ${r.c}" data-act="rd" aria-expanded="${!!S.rdOpen}"><i></i><span class="grow">${r.h}</span><span class="m">${S.rdOpen?'Hide':'Why?'}</span></button>
-${S.rdOpen?`<div class="m" style="color:var(--ink);margin:-2px 0 8px">${esc(r.t)}</div>${g?`<div class="stats" style="margin-bottom:10px">${st('HRV',g.hrv!==null?g.hrv+' ms':'–',g.hrvStatus?g.hrvStatus.toLowerCase():'')}${st('Sleep',g.sleepSec!==null?hm(g.sleepSec):'–',g.sleepScore!==null?'score '+g.sleepScore:'')}${st('Body Battery',g.bb!==null?g.bb:'–',g.bb===null?'':g.bb>=75?'high':g.bb>=50?'OK':'low')}</div>`:''}`:''}`
+${S.rdOpen?`<div class="m" style="color:var(--ink);margin:-2px 0 8px">${esc(r.t)}</div>${g?`<div class="stats" style="margin-bottom:10px;grid-template-columns:repeat(2,minmax(0,1fr))">${st('HRV',g.hrv!==null?g.hrv+' ms':'–',g.hrvStatus?g.hrvStatus.toLowerCase():'')}${st('Sleep',g.sleepSec!==null?hm(g.sleepSec):'–',g.sleepScore!==null?'score '+g.sleepScore:'')}${st('Body Battery',g.bb!==null?g.bb:'–',g.bb===null?'':g.bb>=75?'high':g.bb>=50?'OK':'low')}${(()=>{const rb=rhrBase(t),df=g.rhr!==null&&rb!==null?g.rhr-rb:null;return st('Resting HR',g.rhr!==null?g.rhr+' bpm':'–',df===null?'':df>=4?`+${df} vs normal`:df<=-4?`${df} vs normal`:'normal')})()}</div>`:''}`:''}`
   :`<button class="hrd none" data-act="gpaste"><i></i><span class="grow">No Garmin data yet today</span><span style="color:var(--acc);font-weight:600">Load</span></button>`;
  const done=x&&doneOn(t,x);
  const main=x?`<div class="m" style="font-weight:600;letter-spacing:.03em">TODAY'S SESSION</div>
 <div class="lt" style="font-size:26px;margin:2px 0 4px">${esc(x.name)}</div><div class="m" style="color:var(--ink)">${esc(WHY[x.k])}</div>
 ${tp.adj?`<div class="flag amb" style="margin:10px 0 0">${tp.adj}</div>`:''}
-<div class="row" style="gap:10px;margin-top:12px">${done?'<span class="pill" style="background:var(--gosoft);color:var(--go);padding:10px 14px;font-size:14px">Done ✓</span>':'<button class="btn" data-act="done" data-n="0" style="margin:0;flex:1">Mark done</button>'}<button class="btn sec" data-sess="0" style="margin:0;flex:1">See steps</button></div>
+<div class="row" style="gap:10px;margin-top:12px">${done?'<button class="btn donebtn" data-act="undone" data-n="0" aria-label="Done. Tap to undo">Done ✓<small>Undo</small></button>':'<button class="btn" data-act="done" data-n="0" style="margin:0;flex:1">Mark done</button>'}<button class="btn sec" data-sess="0" style="margin:0;flex:1">See steps</button></div>
 ${more.map((y,j)=>`<button class="row prow" data-sess="${j+1}" style="margin-top:8px;border-top:1px solid var(--line)"><span class="grow"><span class="m">Also today</span><br><b>${esc(y.name)}</b></span>${doneOn(t,y)?'<span class="ok">✓</span>':'<span class="chev">›</span>'}</button>`).join('')}`
   :`<div class="lt" style="font-size:26px;margin:2px 0 4px">Rest day</div><div class="m" style="color:var(--ink)">Recovery is training too.${tp.note?' '+esc(tp.note):''}</div>`;
  return `<div class="c hero">${rd}${main}${painLine()}${todayExtra(tp)}</div>`}
 const actLbl=a=>{const t=a.type.replace(/_/g,' ');return t.charAt(0).toUpperCase()+t.slice(1)};
 const actSub=a=>[a.km>0?`${a.km} km`:'',a.min?fmtMin(a.min):'',a.start.slice(11,16)].filter(Boolean).join(' · ');
 // "Something hurts?" lives in the main card, because a pain report changes today's session right there.
-function painLine(){const c=DB.checkins.find(x=>x.date===today()),n=c?c.dots.length:0;
+function painLine(){const c=DB.checkins.find(x=>x.date===today()),n=c?c.dots.length:0,lp=lastPain();
+ // A sore spot from the last 2 days: ask about it instead of quietly forgetting it.
+ if(lp){const when=lp.date===addDays(today(),-1)?'yesterday':fmtDate(lp.date).split(' ')[0],worst=Math.max(...lp.dots.map(d=>d.pain));
+  return `<div class="painask"><div class="b">Your ${esc(spotNames(lp.dots))} hurt ${when} (${worst} of 10). Still sore?</div>${lp.level&&lp.level!=='gn'?'<div class="m">Today\'s plan stays eased until you answer.</div>':''}
+<div class="row" style="gap:10px;margin-top:10px"><button class="btn sec" data-act="stillsore" style="margin:0;flex:1;background:var(--scr)">Still sore</button><button class="btn sec" data-act="paingone" style="margin:0;flex:1;background:var(--scr)">It's gone</button></div></div>`}
  if(n){const o=overall(c.dots);return `<button class="row prow painrow" data-tab="checkin" style="margin-top:10px;border-top:1px solid var(--line)"><span class="lvl ${o.c}" aria-hidden="true"></span><span class="grow"><b>${esc(o.h)}</b><br><span class="m">${esc(c.dots.map(d=>region(d.x,d.y,d.side).name).join(', '))} · tap to update</span></span><span class="chev">›</span></button>`}
  return `<button class="hurt" data-tab="checkin">Something hurts? Report it</button>`}
 // Garmin workouts that weren't planned, plus steps, as one quiet line in the main card.
@@ -1117,6 +1168,8 @@ document.addEventListener('click',e=>{
  if(d.chat){S.chat=d.chat;S.sheet=false;render();setTimeout(()=>{const i=$('chatin');if(i&&matchMedia('(hover:hover)').matches)i.focus()},50);return}
  if(d.ask){ask(d.ask);return}
  if(d.act==='gocheck'){go('checkin');return}
+ if(d.act==='stillsore'){const lp=lastPain();if(lp){S.dots=lp.dots.map(x=>({...x}));S.sel=0;S.side=S.dots[0].side;S.sent=false;S.max=false;S.miss=false}go('checkin');return}
+ if(d.act==='paingone'){S.dots=[];sendCheckin(true);keep(()=>{});return}
  if(d.pd!==undefined){S.wk=0;S.day=+d.pd;go('plan');return}
  if(d.act==='csend'){ask($('chatin').value);return}
  if(d.act==='closechat'){S.chat=null;render();return}
@@ -1124,12 +1177,12 @@ document.addEventListener('click',e=>{
  if(d.po){S.po=S.po===d.po?'':d.po;render();return}
  const C=S.cfg;
  if(d.act==='gpaste'){S.gmsg='';pasteGarmin();return}
- if(d.act==='gtext'){try{S.gmsg=importGarmin($('gtext').value);S.gok=true;S.gpaste=false}catch(e){S.gmsg=e.message;S.gok=false}keep(()=>{});return}
+ if(d.act==='gtext'){try{const r=importGarmin($('gtext').value);S.gmsg=r.msg;S.gok=r.ok;S.gpaste=false}catch(e){S.gmsg=e.message;S.gok=false}keep(()=>{});return}
  if(d.act==='delyes'){try{localStorage.removeItem(KEY)}catch(_){}location.reload();return}
  keep(()=>{
  if(d.act==='sheet')S.sheet=true;
  if(d.act==='close')S.sheet=false;
- if(d.act==='done'){const tp=todayPlan(),x=tp.list[d.n!==undefined?+d.n:S.sess]||tp.list[0];if(x){DB.done=DB.done||{};DB.done[tp.date+':'+x.k]=1}S.sheet=false}
+ if(d.act==='done'||d.act==='undone'){const tp=todayPlan(),x=tp.list[d.n!==undefined?+d.n:S.sess]||tp.list[0];if(x){DB.done=DB.done||{};DB.done[tp.date+':'+x.k]=d.act==='done'?1:-1}if(d.act==='done')S.sheet=false}
  if(d.act==='rd')S.rdOpen=!S.rdOpen;
  if(d.tr)S.tr=+d.tr;
  if(d.act==='send')sendCheckin();
