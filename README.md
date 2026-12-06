@@ -3,6 +3,11 @@
 A free, home-screen web app for one person. It shows readiness, today's training, a Sunday to Saturday plan,
 check-ins with a body map, progress toward goals, and a team of AI specialists.
 
+Three tabs, each answering one question:
+- **Today**, "what do I do today?": readiness, today's session and a "Something hurts? Report it" button in one card, then the week and Ask your coach.
+- **Plan**, "what's coming?": the week day by day, with load safety, life mode and phases behind small buttons.
+- **Progress**, "am I getting better?": goals, this week at a glance, and every chart grouped by topic one tap deeper.
+
 **Stage 1** (this repository): a web app hosted free on GitHub Pages. Open it in Safari on iPhone, tap
 Share, then "Add to Home Screen", and it opens full screen like a normal app.
 **Stage 2** (later): a native iPhone app with a home-screen widget.
@@ -52,7 +57,7 @@ These only ever ease training, never add to it. The ramp guard above stays in ch
   turns amber (a drop often means tiredness or protecting a sore spot).
 - **Easy runs that weren't easy** are flagged on Progress, with the time in each heart-rate zone.
 - **Race predictions** come from your VO2 max (Daniels' formula).
-- **Life modes** on the Team tab (busy, travel, sick) reshape the days until the end date.
+- **Life modes** on the Plan tab (the "Normal week" button: busy, travel, sick) reshape the days until the end date.
 
 ## Privacy
 
