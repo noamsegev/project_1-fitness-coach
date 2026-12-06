@@ -121,7 +121,8 @@ input[type=range]{width:100%;accent-color:var(--acc);height:30px}
 .flag{border-radius:14px;padding:10px 12px;margin-top:10px;font-size:13.5px;line-height:1.35}
 .flag.amb{background:var(--ambsoft)}.flag.red{background:var(--redsoft)}.flag.gn{background:var(--gosoft)}
 .flag b{display:block;margin-bottom:2px}
-.hero{padding:16px}.hrd{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:0 0 12px;font:600 14px/1.3 inherit;font-family:inherit;color:var(--ink);cursor:pointer;text-align:left}
+.hero{padding:16px}.hurt{display:block;width:100%;margin-top:10px;border:1px solid var(--line);background:var(--scr);color:var(--ink);border-radius:14px;min-height:44px;font:600 15px/1 inherit;font-family:inherit;cursor:pointer}.painrow{gap:10px;align-items:center}
+.hrd{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:0 0 12px;font:600 14px/1.3 inherit;font-family:inherit;color:var(--ink);cursor:pointer;text-align:left}
 .hrd i{width:10px;height:10px;border-radius:50%;background:var(--busy);flex:none}.hrd.gn i{background:var(--go)}.hrd.amb i{background:var(--amb)}.hrd.red i{background:var(--red)}
 .prow{width:100%;border:0;background:none;padding:12px 0;font:inherit;color:var(--ink);text-align:left;cursor:pointer;border-bottom:1px solid var(--line)}.prow:last-child{border-bottom:0}
 .gline{text-align:center;margin:14px 0 6px}.gline .lnk{padding:4px 0}
@@ -371,9 +372,6 @@ today:()=>{const tp=todayPlan(),w=planWeek(weekStart(today())),hr=new Date().get
 return `${hdr(hr<12?'Good morning, Noam':hr<18?'Good afternoon, Noam':'Good evening, Noam',new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}).toUpperCase())}
 ${heroCard(tp)}
 ${S.gmsg&&S.view==='today'?`<div class="flag ${S.gok?'gn':'amb'}" style="margin:0 0 10px">${esc(S.gmsg)}</div>`:''}
-<div class="st row"><span class="grow">How do you feel?</span><button class="lnk" data-tab="checkin">${ci?'Edit check-in':'More detail'} ›</button></div>
-<div class="chips feel">${FEELS.map(f=>`<button class="chip" data-feel="${f}" aria-pressed="${!!ci&&ci.feel===f}">${f}</button>`).join('')}</div>
-<div class="m" style="margin-top:8px">${ci?`Checked in at ${ci.time}.${ci.dots.length?` ${ci.dots.length} sore spot${ci.dots.length>1?'s':''} logged.`:''}`:'One tap is your check-in. “It hurts” opens the body map.'}</div>
 <div class="st">This week</div>
 ${weekCard(w)}
 <button class="c tap row" data-tab="team" style="gap:12px;margin-top:6px">${face('coach',36)}<span class="grow b">Ask your coach</span><span class="chev">›</span></button>
@@ -403,20 +401,17 @@ ${d.list.length?d.list.map(x=>`<div class="row" style="padding:8px 0;border-top:
 <div class="m">Session times come from your Google Calendar in step 5. Until then, train whenever suits you.</div>`},
 
 checkin:()=>{
-if(S.sent){const ds=S.dots,o=overall(ds),c=DB.checkins.find(x=>x.date===today());return `${backToday}${hdr('Check-in')}<div class="c ready"><div class="b" style="font-size:18px">Saved for today</div><div class="m">${c?`At ${c.time}. `:''}${ENERGY[S.energy]} energy, ${S.sore?SORE[S.sore].toLowerCase():'no'} soreness, slept ${SLEEP[S.sleep].toLowerCase()}.</div></div>
+if(S.sent){const ds=S.dots,o=overall(ds),c=DB.checkins.find(x=>x.date===today());return `${backToday}${hdr('Report pain or injury')}<div class="c ready"><div class="b" style="font-size:18px">Saved for today</div><div class="m">${c?`At ${c.time}. `:''}${ds.length?`${ds.length} sore spot${ds.length>1?'s':''}. Today's plan was checked against the safety rules.`:'No pain spots.'}</div></div>
 ${ds.length===1?'':`<div class="flag ${o.c}"><b>${o.h}</b>${o.t}</div>`}
 ${ds.map(d=>{const a=advice(d);return `<div class="c" style="margin-top:10px"><div class="b">${region(d.x,d.y,d.side).name} · pain ${d.pain} of 10${d.sharp?' · sharp':''}${d.worse?' · worse when running':''}</div><div class="flag ${a.c}"><b>${a.h}</b>${a.t}</div></div>`}).join('')}
-<button class="btn sec" data-act="redo">Edit today's check-in</button>${historyView()}`}
+<button class="btn sec" data-act="redo">Change today's report</button>${historyView()}`}
 const d=S.dots[S.sel];
-return `${backToday}${hdr('Check-in')}<div class="m" style="margin-top:-8px">Takes about 30 seconds.</div>
-<div class="q">Energy</div>${seg('energy',['Low','OK','Good','Great'])}
-<div class="q">Muscle soreness</div>${seg('sore',['None','Mild','Medium','High'])}
-<div class="q">How did you sleep?</div>${seg('sleep',['Badly','OK','Well'],'s3')}
-<div class="q">Anything hurt? Put your finger where it hurts.</div>
+return `${backToday}${hdr('Report pain or injury')}<div class="m" style="margin-top:-8px">Put your finger where it hurts. The plan adjusts to keep you safe.</div>
+<div style="height:12px"></div>
 <div class="bodywrap"><div class="bodybox"><span class="side">${S.side==='front'?'Front':'Back'}</span><button class="flip" data-act="flip" aria-label="Turn the body around">⇄ ${S.side==='front'?'Back':'Front'}</button>${body()}</div>
 <div id="pp">${painPanel()}</div></div>
 <div class="m" style="margin-top:6px">${S.max?'<b style="color:var(--red)">You can mark up to 5 spots.</b> Remove one to add another.':S.miss?'Tap on the body itself to place a dot.':`${S.dots.length} of 5 spots marked.`}</div>
-<button class="btn" data-act="send">Save check-in</button>${historyView()}`},
+<button class="btn" data-act="send">Save report</button>${historyView()}`},
 
 progress:()=>{const src=trendSrc(),tp=PG.find(x=>x[0]===S.pg);
 if(tp)return `<button class="back" data-pg="">‹ Progress</button>${hdr(tp[1])}${src.demo&&tp[0]!=='running'?'<span class="sample">Sample data until your first Garmin load</span>':''}${tp[3](src)||'<div class="c"><div class="m">Nothing here yet. It fills in after your Garmin loads.</div></div>'}`;
@@ -765,7 +760,7 @@ async function exportBackup(){const name=`coach-backup-${today()}.json`,text=JSO
  return `Backup saved as ${name}.`}
 function historyView(){const h=DB.checkins.filter(c=>c.date!==today()).slice(-14).reverse();
  if(!h.length)return '';
- return `<div class="st">Recent check-ins</div><div class="c">${h.map(c=>`<div class="row hist"><span class="lvl ${c.level}" aria-label="${c.level==='red'?'Red flag':c.level==='amb'?'Eased':'OK'}"></span><span class="b" style="width:92px">${fmtDate(c.date)}</span><span class="m grow">${ENERGY[c.energy]} energy · slept ${SLEEP[c.sleep].toLowerCase()} · ${c.dots.length?c.dots.map(d=>region(d.x,d.y,d.side).name.toLowerCase()+' '+d.pain).join(', '):'no pain'}</span></div>`).join('')}</div>`}
+ return `<div class="st">Recent pain reports</div><div class="c">${h.map(c=>`<div class="row hist"><span class="lvl ${c.level}" aria-label="${c.level==='red'?'Red flag':c.level==='amb'?'Eased':'OK'}"></span><span class="b" style="width:92px">${fmtDate(c.date)}</span><span class="m grow">${c.dots.length?c.dots.map(d=>region(d.x,d.y,d.side).name.toLowerCase()+' '+d.pain).join(', '):'no pain'}</span></div>`).join('')}</div>`}
 /* ---------- Garmin data ----------
    Garmin doesn't let web pages call its API (a browser rule called CORS), so a Shortcut on the
    iPhone fetches the data each morning and copies it. The app then reads it from the clipboard.
@@ -1068,7 +1063,6 @@ function readiness(){const g=DB.garmin.days[today()]||null,c=DB.checkins.find(x=
  if(amb.length)return{c:'amb',light:'EASY',h:'Take it easy',t:why(amb)+' Keep today\'s session short and easy.',g};
  return{c:'gn',light:'GO',h:'Ready to train',t:g?'Sleep, HRV, Body Battery and training load look normal. Train as planned.':'Your check-in looks good. Train as planned.',g}}
 /* Today's main card: readiness on top, then today's session with one tap to mark it done. */
-const FEELS=['Fresh','OK','Tired','It hurts'],FEELE={Fresh:3,OK:1,Tired:0};
 function heroCard(tp){const r=readiness(),t=today(),[x,...more]=tp.list,g=r&&r.g;
  const st=(l,v,sub)=>`<div class="stat"><span class="m">${l}</span><b>${v}</b><span class="m">${sub}</span></div>`;
  const rd=r?`<button class="hrd ${r.c}" data-act="rd" aria-expanded="${!!S.rdOpen}"><i></i><span class="grow">${r.h}</span><span class="m">${S.rdOpen?'Hide':'Why?'}</span></button>
@@ -1081,9 +1075,13 @@ ${tp.adj?`<div class="flag amb" style="margin:10px 0 0">${tp.adj}</div>`:''}
 <div class="row" style="gap:10px;margin-top:12px">${done?'<span class="pill" style="background:var(--gosoft);color:var(--go);padding:10px 14px;font-size:14px">Done ✓</span>':'<button class="btn" data-act="done" data-n="0" style="margin:0;flex:1">Mark done</button>'}<button class="btn sec" data-sess="0" style="margin:0;flex:1">See steps</button></div>
 ${more.map((y,j)=>`<button class="row prow" data-sess="${j+1}" style="margin-top:8px;border-top:1px solid var(--line)"><span class="grow"><span class="m">Also today</span><br><b>${esc(y.name)}</b></span>${doneOn(t,y)?'<span class="ok">✓</span>':'<span class="chev">›</span>'}</button>`).join('')}`
   :`<div class="lt" style="font-size:26px;margin:2px 0 4px">Rest day</div><div class="m" style="color:var(--ink)">Recovery is training too.${tp.note?' '+esc(tp.note):''}</div>`;
- return `<div class="c hero">${rd}${main}${todayExtra(tp)}</div>`}
+ return `<div class="c hero">${rd}${main}${painLine()}${todayExtra(tp)}</div>`}
 const actLbl=a=>{const t=a.type.replace(/_/g,' ');return t.charAt(0).toUpperCase()+t.slice(1)};
 const actSub=a=>[a.km>0?`${a.km} km`:'',a.min?fmtMin(a.min):'',a.start.slice(11,16)].filter(Boolean).join(' · ');
+// "Something hurts?" lives in the main card, because a pain report changes today's session right there.
+function painLine(){const c=DB.checkins.find(x=>x.date===today()),n=c?c.dots.length:0;
+ if(n){const o=overall(c.dots);return `<button class="row prow painrow" data-tab="checkin" style="margin-top:10px;border-top:1px solid var(--line)"><span class="lvl ${o.c}" aria-hidden="true"></span><span class="grow"><b>${esc(o.h)}</b><br><span class="m">${esc(c.dots.map(d=>region(d.x,d.y,d.side).name).join(', '))} · tap to update</span></span><span class="chev">›</span></button>`}
+ return `<button class="hurt" data-tab="checkin">Something hurts? Report it</button>`}
 // Garmin workouts that weren't planned, plus steps, as one quiet line in the main card.
 function todayExtra(tp){const t=today(),acts=DB.garmin.acts.filter(a=>dOf(a)===t),g=DB.garmin.days[t],used=new Set();
  for(const x of tp.list){const a=acts.find(a=>!used.has(a.id)&&fits(x,a));if(a)used.add(a.id)}
@@ -1122,8 +1120,6 @@ document.addEventListener('click',e=>{
  if(d.pd!==undefined){S.wk=0;S.day=+d.pd;go('plan');return}
  if(d.act==='csend'){ask($('chatin').value);return}
  if(d.act==='closechat'){S.chat=null;render();return}
- if(d.feel==='It hurts'){S.feel=d.feel;S.sent=false;go('checkin');return}
- if(d.feel){S.feel=d.feel;S.energy=FEELE[d.feel];keep(()=>sendCheckin(true));return}
  if(d.pg!==undefined){S.pg=d.pg;render();$('view').scrollTop=0;return}
  if(d.po){S.po=S.po===d.po?'':d.po;render();return}
  const C=S.cfg;

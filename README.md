@@ -4,7 +4,7 @@ A free, home-screen web app for one person. It shows readiness, today's training
 check-ins with a body map, progress toward goals, and a team of AI specialists.
 
 Three tabs, each answering one question:
-- **Today**, "what do I do today?": readiness and today's session in one card, one-tap check-in, the week, and Ask your coach.
+- **Today**, "what do I do today?": readiness, today's session and a "Something hurts? Report it" button in one card, then the week and Ask your coach.
 - **Plan**, "what's coming?": the week day by day, with load safety, life mode and phases behind small buttons.
 - **Progress**, "am I getting better?": goals, this week at a glance, and every chart grouped by topic one tap deeper.
 
